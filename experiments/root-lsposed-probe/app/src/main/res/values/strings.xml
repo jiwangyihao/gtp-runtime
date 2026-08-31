@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">GTP Hook Probe</string>
+    <string name="module_description">Read-only LSPosed scope and linker-backed Unity/IL2CPP load probe.</string>
+</resources>

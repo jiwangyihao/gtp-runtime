@@ -1,0 +1,63 @@
+{
+  "schema": "gtp.v0.source-license-summary.v1",
+  "status": "v0-minimal-freeze-passed-risk-inventory",
+  "policy": "逐文件未闭合分类仅表示后续风险盘点，不阻塞 V0；本地签名、密钥和凭据是故意不入库的外部开发者输入，缺失不阻塞 V0。",
+  "method": "Complete tracked-tree rows + existing SHA-256 manifests + bounded 16 KiB header scan + prior audit hash reuse + path-specific embedded component evidence",
+  "candidates": {
+    "C": {
+      "repository": "https://github.com/Monster-GM/sandbox",
+      "pinnedCommit": "0a4d3d437bcac0775d416cc1c9c8ba66017bebe5",
+      "trackedFiles": 1625,
+      "rowsWritten": 1625,
+      "headerSignalFiles": 168,
+      "priorAuditHashMatchFiles": 142,
+      "evidenceStatusCounts": {
+        "不可闭合（当前 checkout 证据不足）": 299,
+        "已闭合（根许可证文件）": 1,
+        "待补证据": 832,
+        "待补证据（AOSP 版本与改动边界待闭合）": 252,
+        "待补证据（Pine 直接上游待比对）": 102,
+        "待补证据（声明存在；直接上游版本待比对）": 35,
+        "待补证据（复用旧预审；当前候选历史/直接上游仍待确认）": 70,
+        "待补证据（头部命中；权利人/直接上游待确认）": 33,
+        "待补证据（版权头已发现；授权待确认）": 1
+      },
+      "csv": "v0-C-files.csv"
+    },
+    "B": {
+      "repository": "https://github.com/NewBlackboxProjectMametchi/NewBlackbox",
+      "pinnedCommit": "0be843c0e44a6a26bd1f4c4cde6512e259e14dfc",
+      "trackedFiles": 794,
+      "rowsWritten": 794,
+      "headerSignalFiles": 21,
+      "priorAuditHashMatchFiles": 340,
+      "evidenceStatusCounts": {
+        "不可闭合（当前 checkout 证据不足）": 45,
+        "已闭合（根许可证文件）": 1,
+        "待补证据": 446,
+        "待补证据（复用旧预审；当前候选历史/直接上游仍待确认）": 299,
+        "待补证据（头部命中；权利人/直接上游待确认）": 3
+      },
+      "csv": "v0-B-files.csv"
+    },
+    "A": {
+      "repository": "https://github.com/Lobanokivan11/NewBlackbox",
+      "pinnedCommit": "2e4cb8f545ac63670c46d1f1aa1fa334ce672e32",
+      "trackedFiles": 1158,
+      "rowsWritten": 1158,
+      "headerSignalFiles": 162,
+      "priorAuditHashMatchFiles": 353,
+      "evidenceStatusCounts": {
+        "不可闭合（当前 checkout 证据不足）": 46,
+        "已闭合（根许可证文件）": 1,
+        "待补证据": 478,
+        "待补证据（Dobby 版本/修改边界待闭合）": 279,
+        "待补证据（制品与直接上游待闭合）": 31,
+        "待补证据（声明存在；直接上游版本待比对）": 13,
+        "待补证据（复用旧预审；当前候选历史/直接上游仍待确认）": 307,
+        "待补证据（头部命中；权利人/直接上游待确认）": 3
+      },
+      "csv": "v0-A-files.csv"
+    }
+  }
+}

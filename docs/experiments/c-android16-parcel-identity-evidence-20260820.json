@@ -1,0 +1,155 @@
+{
+  "schema": "gtp.experiment.c-android16-parcel-identity.v1",
+  "status": "ordinary-guest-passed-target-game-not-playable",
+  "scope": {
+    "claim": "在 C 的 P4-C 隔离分支中，为 Android 16/API 36 增加 AttributionSourceState.writeToParcel 端点身份投影，并在干净无用户模块状态下回归普通 guest 与固定无职。",
+    "doesNotClaim": [
+      "C 原样支持 Android 16",
+      "固定无职达到可玩节点",
+      "PAIRIP 或许可证通过",
+      "Play ownership 或 Integrity 通过",
+      "P1-P5 或 C-GATE 已完成",
+      "A/B 已通过 Android 16 运行验证"
+    ]
+  },
+  "candidate": {
+    "repository": "Monster-GM/sandbox",
+    "commit": "0a4d3d437bcac0775d416cc1c9c8ba66017bebe5",
+    "workingTree": "p4-c/api36-message-constants",
+    "resultKind": "P4-C bounded compatibility difference",
+    "gtpProductCodeChanged": false
+  },
+  "environment": {
+    "device": "Xiaomi uke / OS3.0.302.0.WOZCNXM",
+    "api": 36,
+    "abi": "arm64-v8a",
+    "adbSerial": "99d80eb1",
+    "carrierPackage": "com.hello.miheapp",
+    "carrierLinuxUid": 10392,
+    "selinux": "Enforcing",
+    "root": "KernelSU"
+  },
+  "difference": {
+    "entry": "android.content.AttributionSourceState.writeToParcel(Parcel,int)",
+    "mechanism": "Pine hook serializes the original head, verifies that its uid/package equal the current Guest Principal, then rebuilds only the outer AttributionSourceState parcelable with carrier uid/package while preserving pid, deviceId, attribution tag, token, permissions, next chain, guest object state, and virtual PM ApplicationInfo.uid.",
+    "identityBefore": "virtual appId and guest package",
+    "identityAtEndpoint": "10392/com.hello.miheapp",
+    "identityAfter": "guest object and virtual PM remain unchanged",
+    "guards": [
+      "API 36 only",
+      "black guest process only",
+      "guest ActivityThread initialized",
+      "head uid and package both match the current Guest Principal",
+      "outermost recursive write only",
+      "no exception swallowing or fabricated backend result"
+    ],
+    "pineSupport": [
+      "release consumer rules retain JNI/reflection entry classes",
+      "Runtime JavaVM known offsets plus bounded linear fallback",
+      "API 34/35/future ArtMethod default offsets",
+      "Ruler m2 JNI registration"
+    ]
+  },
+  "rejectedAttempts": [
+    {
+      "name": "Provider argument traversal",
+      "result": "did not execute before remote AttributionSource deserialization",
+      "retained": false
+    },
+    {
+      "name": "OsStub UID-only projection",
+      "result": "removed source UID mismatch but caused package/UID AppOps mismatch",
+      "retained": false
+    },
+    {
+      "name": "ContextImpl hidden-reflection hook",
+      "result": "framework private method/constructor unavailable",
+      "retained": false
+    },
+    {
+      "name": "API36 ActivityTaskManager proxy fallback",
+      "result": "both hidden Stub.asInterface and reflected ActivityTaskManager.getService returned null; trial fully reverted",
+      "retained": false
+    }
+  ],
+  "build": {
+    "toolchain": "Gradle 7.3.3 + Azul JDK 17",
+    "task": "app:assembleSandBox64Release",
+    "status": "passed",
+    "finalSignedApkSha256": "b91dc860f7abf7f7903ce330cda0d3184507d996c703586b1f9e89be035a6e3c",
+    "debugCertificateSha256": "148cfd1a2b350712d71f170d62972372bf295bf18e77de022eb9123ea9689def"
+  },
+  "trustedBaseline": {
+    "carrierData": "pm clear com.hello.miheapp, then initialized only by the candidate official path",
+    "userCount": 1,
+    "xposedEnabled": false,
+    "modules": [],
+    "ordinaryGuestOnlyBeforeRun": true,
+    "ordinaryGuestPackage": "io.github.community.gtp.cg1.target",
+    "ordinaryGuestVirtualAppId": 10001
+  },
+  "ordinaryGuest": {
+    "status": "passed-once-clean",
+    "control": "CG1_OK means only harness completion",
+    "observations": [
+      "Installed AttributionSourceState.writeToParcel projection",
+      "Projected parcel head identity 10001/io.github.community.gtp.cg1.target -> 10392/com.hello.miheapp",
+      "TARGET_READY hook=ORIGINAL count=1 provider=PROVIDER_OK",
+      "SERVICE_BOUND",
+      "SERVICE_CONNECTED"
+    ],
+    "negativeChecks": [
+      "no Calling uid mismatch",
+      "no package does not belong to uid error",
+      "no AndroidRuntime crash during the 15 second observation"
+    ],
+    "limitations": [
+      "one clean cold start, not the three-run declaration matrix",
+      "does not prove Xposed hook activation",
+      "API 36 is outside C README Android 9-15 claim"
+    ]
+  },
+  "targetGame": {
+    "basis": "target-game-observation",
+    "package": "jp.gree_ent.mushoku",
+    "versionCode": 828343,
+    "versionName": "1.0.8",
+    "baseSha256": "50f7dbb7e4c53eb056b1732596298cf4bd70f432da6f4a7d666b4e9edcd724ed",
+    "arm64SplitSha256": "51ccee61fccd3d6f1d309a74503dcde36e0f2e6e936bd2b8fec7627f1fe46b76",
+    "import": "passed from the host-installed package with base and arm64 split",
+    "virtualAppId": 10002,
+    "observations": [
+      "guest process com.hello.miheapp:p0 created",
+      "endpoint identity projected from 10002/jp.gree_ent.mushoku to 10392/com.hello.miheapp",
+      "libmain.so, libunity.so and libil2cpp.so reached through the guest path",
+      "proxy Activity was displayed and reported Fully drawn after approximately 3.1 seconds",
+      "PAIRIP LicenseClient attempted its real licensing service path",
+      "after the real licensing connection failure, LicenseClient attempted to start its official error dialog"
+    ],
+    "failure": {
+      "stage": "PAIRIP error-dialog ActivityTaskManager startActivity",
+      "error": "Permission Denial: package=jp.gree_ent.mushoku does not belong to uid=10392",
+      "stack": "LicenseClient.startErrorDialogActivity -> ContextImpl.startActivity -> Instrumentation.execStartActivity -> IActivityTaskManager.startActivity -> ActivityTaskManagerService.assertPackageMatchesCallingUid"
+    },
+    "playableNode": false,
+    "blockingMeaning": "does not satisfy C-G2/C-GATE, but is not an upstream documentation-claim failure and does not independently eliminate C",
+    "protectedResultPolicy": "No target APK modification/resigning, license hook, LICENSED fabrication, ownership fabrication, or Integrity fabrication was used."
+  },
+  "decision": {
+    "C-G1": "not-complete",
+    "C-G2": "not-passed",
+    "C-G3": "partially-supported-by-bounded-difference",
+    "C-G4": "respected-in-this-run",
+    "C-G5": "not-evaluated",
+    "C-GATE": "not-triggered",
+    "candidate": "do-not-select-c-yet",
+    "next": "The remaining target-game seam is an API36-reachable ActivityTaskManager/Instrumentation callingPackage projection that routes the real PAIRIP failure UI without altering the license response; P1-P3 declaration matrix, real Xposed callback, repeated cold starts, and release/license review remain open."
+  },
+  "sources": [
+    "API 36 adb logcat at 2026-08-20 03:23:55 for the clean ordinary guest",
+    "API 36 adb logcat at 2026-08-20 03:25:15-03:25:20 for fixed-game observation",
+    "docs/experiments/c-android16-ab-diff-evidence-20260819.json",
+    "docs/experiments/c-android16-osuid-evidence-20260819.json",
+    "Android 36 AttributionSourceState.java AIDL layout"
+  ]
+}

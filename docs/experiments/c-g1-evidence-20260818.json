@@ -1,0 +1,161 @@
+{
+  "schema": "gtp.experiment.c-g1.v1",
+  "status": "c-gate-not-triggered",
+  "scope": {
+    "claim": "在固定 C 候选 Monster-GM/sandbox 提交上验证 P1-C、C2-01 至 C2-06/C3-01 的可达事实；当前只覆盖 Android 16/API 36 arm64-v8a 真机。",
+    "doesNotClaim": [
+      "Android 9/API 28",
+      "Android 15/API 35",
+      "32 位 carrier 真机通过",
+      "固定无职可玩",
+      "Play ownership、许可证或 Integrity 成功",
+      "实际 Pine-Xposed 方法 Hook 成功"
+    ],
+    "unmetCriteria": [
+      "C-G2",
+      "C-G5",
+      "C2-06/C3-01 实际回调和方法行为改变"
+    ]
+  },
+  "candidate": {
+    "repository": "Monster-GM/sandbox",
+    "commit": "0a4d3d437bcac0775d416cc1c9c8ba66017bebe5",
+    "workingTree": "p4-c/api36-message-constants",
+    "originalEvidenceSeparated": true,
+    "p4cChangedFiles": [
+      "Bcore/src/main/cpp/JniHook/JniHook.cpp",
+      "Bcore/src/main/java/com/hello/sandbox/core/env/BEnvironment.java",
+      "Bcore/src/main/java/com/hello/sandbox/core/system/pm/BPackage.java",
+      "Bcore/src/main/java/com/hello/sandbox/core/system/pm/BPackageManagerService.java",
+      "Bcore/src/main/java/com/hello/sandbox/core/system/pm/installer/CopyExecutor.java",
+      "Bcore/src/main/java/com/hello/sandbox/fake/service/HCallbackProxy.java",
+      "Bcore/src/main/java/com/hello/sandbox/utils/compat/ContextCompat.java",
+      "Bcore/src/main/java/com/hello/sandbox/fake/service/context/providers/ContentProviderStub.java"
+    ]
+  },
+  "environment": {
+    "api": 36,
+    "abi": "arm64-v8a",
+    "selinux": "Enforcing",
+    "root": "KernelSU",
+    "rootId": "uid=0(root) gid=0(root) groups=0(root) context=u:r:ksu:s0",
+    "device": "Xiaomi uke / OS3.0.302.0.WOZCNXM",
+    "adbSerial": "99d80eb1",
+    "emulatorUsed": false,
+    "lsposed": "zygisk_lsposed v2.0.3 (7716), enabled"
+  },
+  "build": {
+    "command": "Gradle 7.3.3 app:assembleRelease / app:assembleSandBox64Release",
+    "jdk": "Azul JDK 17.0.18",
+    "p1C": "passed",
+    "sandBox32UnsignedSha256": "e0b5e8944e1746741460262e50ff6e8c0c714b3069089c34daeabc901bdb243a",
+    "sandBox64UnsignedSha256": "71752527e78bd0e9009a9afb60fc2a68622349aaff2351b136c427a1414657c1",
+    "sandBox64TestSignedSha256": "ffa0c077dbbeeee986317d11157e8a856227e3de9b814c3e18b295a32ff8b10d"
+  },
+  "tests": [
+    {
+      "id": "C2-01-O1",
+      "basis": "target-game-observation",
+      "status": "environment-blocked",
+      "input": "API 36 arm64 only; no Android 9/15 test cells executed",
+      "observation": "Not run; Android 16 is outside C README 9-15 declaration."
+    },
+    {
+      "id": "C2-02",
+      "basis": "documentation-claim",
+      "status": "environment-blocked",
+      "input": "64-bit carrier on arm64 tablet",
+      "observation": "64-bit carrier installed; 32-bit carrier was built but no matching 32-bit physical device available."
+    },
+    {
+      "id": "C2-03",
+      "basis": "documentation-claim",
+      "status": "passed",
+      "input": "ordinary target APK preinstalled on host, install-system user 0",
+      "observation": "C instrumentation created users 0/1, returned successful system import, isInstalled and package/application enumeration."
+    },
+    {
+      "id": "C2-04",
+      "basis": "documentation-claim",
+      "status": "passed",
+      "input": "ordinary target APK pushed to /data/local/tmp/cg1-target.apk, install-file user 1",
+      "observation": "C instrumentation returned successful file import and persisted package/application state for user 1."
+    },
+    {
+      "id": "C2-05",
+      "basis": "documentation-claim",
+      "status": "partial",
+      "input": "users 0 and 1",
+      "observation": "Both users were created and enumerated; each listed io.github.community.gtp.cg1.target. Launcher reached C proxy and guest process binding."
+    },
+    {
+      "id": "C2-06",
+      "basis": "documentation-claim",
+      "status": "not-passed",
+      "input": "legacy Xposed module with assets/xposed_init and fixed hookTarget",
+      "observation": "Module install and enable returned success, but PineXposed failed to load LegacyModule because the module DEX lacked the Xposed API classes visible to its ModuleClassLoader; no XC_LoadPackage or hookTarget behavior-change evidence."
+    },
+    {
+      "id": "C3-01",
+      "basis": "source-entry",
+      "status": "not-passed",
+      "input": "C PineXposed/BXposedManager/loadXposed path",
+      "observation": "C loadXposed path was reached; actual callback and method Hook were not demonstrated. C carrier also contains its Xposed API classes, but that is static/package evidence only."
+    },
+    {
+      "id": "C3-API36-01",
+      "basis": "source-entry",
+      "status": "partial",
+      "input": "P4-C isolated API 36 compatibility differences",
+      "observation": "HCallbackProxy fallback for EXECUTE_TRANSACTION, PackageParser/baseCodePath fallback, signature fallback, APK read-only handling and API 36 ArtField skip compiled; NativeCore progressed past getArtField, but guest then failed on ContentProvider source UID mismatch."
+    },
+    {
+      "id": "C3-API36-02",
+      "basis": "source-entry",
+      "status": "failed",
+      "input": "P4-C caller/AttributionSource projection difference",
+      "observation": "Final run reached guest Activity launch, then Android 16 threw SecurityException: Calling uid 10392 does not match source uid 10005. No target Activity success."
+    }
+  ],
+  "observedPositiveFacts": [
+    "C P1-C原样双 carrier assembleRelease 成功；32/64 APK 可解析并完成测试签名验签。",
+    "真机环境为 API 36 arm64、SELinux Enforcing、KernelSU root；未使用模拟器。",
+    "C 主界面、用户创建、宿主包名导入、文件路径导入、跨 instrumentation 状态持久化和 user/package 枚举均取得证据。",
+    "P4-C 后 NativeCore.init_seccomp 成功，guest 进入 Application/Activity 绑定链；这不等于 guest 可玩。",
+    "固定无职本轮未作为 C-GATE 成功证据；尚未达到 Unity/可操作节点。"
+  ],
+  "negativeEvidence": [
+    "原样 Android 16 导入早期曾因 HCallbackProxy 反射消息常量空值失败；该原样基线与 P4-C 差分分开。",
+    "P4-C 后仍有 Android 16 framework seam 缺口：ContentProvider/Settings source UID 校验。",
+    "Pine-Xposed 模块当前测试夹具因 ModuleClassLoader 解析缺失 Xposed API 类而未形成真实回调；不把模块开关成功当作 Hook 通过。"
+  ],
+  "acceptance": {
+    "C-G1": {
+      "status": "not-complete",
+      "reason": "P1 与核心导入/user 部分事实通过，但 C2-06/C3-01 未闭合，且 C-G2/C-G5 未验证。"
+    },
+    "C-G2": {
+      "status": "not-triggered",
+      "reason": "Android 16 arm64 guest 未达到目标无职可玩节点；普通 target Activity 仍被 source UID mismatch 阻断。"
+    },
+    "C-G3": {
+      "status": "not-accepted",
+      "reason": "已有多处 API 36/框架兼容差分，尚未证明整体仍是可接受有界差分。"
+    },
+    "C-G4": {
+      "status": "not-assessed",
+      "reason": "本轮未修改/重签固定无职，也未伪造许可证/ownership/Integrity；但未进入后端结果判定。"
+    },
+    "C-G5": {
+      "status": "not-triggered",
+      "reason": "D1-D4 seam 与 GPL/引入方式尚未完成 P4/P5 决策。"
+    },
+    "decision": "do-not-select-c-yet"
+  },
+  "sources": [
+    "C:/tmp/Monster-sandbox build artifact 1454/1602/1615",
+    "C:/tmp/cg1-fixtures target/module/harness APKs",
+    "adb serial 99d80eb1 logcat and instrumentation output on 2026-08-18",
+    "docs/initial-plan.md C-GATE definition"
+  ]
+}

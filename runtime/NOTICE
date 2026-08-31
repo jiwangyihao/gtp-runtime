@@ -1,0 +1,143 @@
+GTP Runtime — Third-Party Notices
+==================================
+
+Status
+------
+This NOTICE accompanies GTP Runtime 0.1.0 for `top.jwyihao.gtp.runtime`.
+The canonical APK channel is GitHub Releases. The final arm64-v8a APK is signed
+with the public certificate recorded in RELEASE_IDENTITY.json; private signing
+material remains outside the repository. D5-G6 remains a non-blocking
+environment gap because no second real game input is available.
+
+Project license
+---------------
+The GTP Runtime source tree is distributed under the GNU General Public License,
+version 3. The complete text is in LICENSE. The runtime is based on the fixed
+Monster-GM/sandbox revision recorded in UPSTREAM.json; community changes and
+excluded private inputs are recorded there.
+
+1. ShadowHook
+-------------
+Component: com.bytedance.android:shadowhook:1.1.1
+Source: https://github.com/bytedance/android-inline-hook
+Payload: lib/arm64-v8a/libshadowhook.so and libshadowhook_nothing.so
+License: MIT License
+
+MIT License
+
+Copyright (c) 2021-2024 ByteDance Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+2. Android NDK libc++ runtime
+-----------------------------
+Component: lib/arm64-v8a/libc++_shared.so
+Build input: Android NDK 29.0.13846066
+License: Apache License 2.0 with LLVM Exceptions
+
+The exact toolchain notice is distributed by the Android NDK in
+NOTICE.toolchain. The release SBOM records the component as
+Apache-2.0 WITH LLVM-exception. Preserve the NDK notice with a final release.
+
+3. Apache Commons Lang material
+--------------------------------
+Component: Apache Commons Lang 3.1 material embedded in
+Bcore/pine-xposed/src/main/apacheCommonsLang/
+The source tree retains LICENSE.txt, NOTICE.txt, and MODIFICATIONS.txt. The
+NOTICE states that the material includes software developed by The Apache
+Software Foundation and a Spring Framework utility. MODIFICATIONS.txt records
+the 3.1 source URL and the package/member/removal changes.
+
+Apache Commons Lang
+Copyright 2001-2011 The Apache Software Foundation
+
+This product includes software developed by
+The Apache Software Foundation (http://www.apache.org/).
+
+This product includes software from the Spring Framework,
+under the Apache License 2.0 (see: StringUtils.containsWhitespace()).
+
+4. OpenJDK CompoundEnumeration
+------------------------------
+File: Bcore/pine-xposed/src/main/java/top/canyie/pine/xposed/CompoundEnumeration.java
+Copyright (c) 1998, 2011, Oracle and/or its affiliates. All rights reserved.
+The file is distributed under GPL version 2 only with the Classpath Exception.
+Its original header must remain unchanged.
+
+5. Removed Anti 996 material and current ELF resolver
+----------------------------------------------------
+The imported baseline originally contained SandHook/Pine-derived
+`Bcore/pine-core/src/main/cpp/utils/elf_img.cpp` and `elf_img.h` under the
+non-standard Anti 996 License Version 1.0 (Draft). D5-G1 replaced the active
+implementation with GTP-authored GPL-3.0-only adapter code. The adapter uses
+the pinned `com.bytedance.android:shadowhook:1.1.1` MIT helper APIs, whose xDL
+2.2.0 implementation resolves loaded-ELF `.dynsym`, `.symtab`, and
+`.gnu_debugdata` symbols. The Anti-996 implementation is no longer an active
+source input or release-payload dependency; its history remains documented in
+`UPSTREAM.json` and the D5-G1 evidence.
+
+6. Translation rule pack
+------------------------
+File: assets/rulepacks/mushoku-chronicle.zh-cn.menu.json
+License: CC-BY-SA-4.0
+The deterministic Japanese-to-Simplified-Chinese menu mappings are maintained
+by the GTP community. Preserve attribution and the share-alike license notice.
+License reference: https://creativecommons.org/licenses/by-sa/4.0/
+
+7. GTP-authored local pages
+---------------------------
+Files:
+- assets/web/question/feedback.html
+- assets/web/question/index.html
+- assets/web/user-protocol/index.html
+- assets/web/user-protocol/protocol.html
+
+These pages are project-authored GPLv3 source assets. They contain no bundled
+JavaScript, Web fonts, remote images, or inherited commercial service terms.
+The WebView is configured for local static content with JavaScript and network
+loads disabled.
+
+Resolved release gates
+----------------------
+D5-G2: upstream empty.jar and its unused Java/JNI/cache initialization chain
+were removed after source reference review. Core tests, arm64 debug/release
+builds, ordinary fixture, and D4 translation regressions passed.
+
+D5-G3: upstream junit.jar and its unused copy/cache path were removed after
+proving there was no executable consumer. Core tests and arm64 debug/release
+builds passed.
+
+D5-G4: eight unknown-provenance fonts were replaced by Android system
+Typeface families. The inherited commercial Web bundle was replaced by the
+four GTP-authored local pages listed above. Android16 ordinary-fixture and D4
+translation regressions passed.
+
+Excluded from release payloads
+------------------------------
+Host Google APKs, target game APKs, keystores, signing keys, tokens,
+local.properties, generated build directories, private upgrade/signing tools,
+upstream empty.jar and junit.jar, upstream bundled fonts, and the inherited
+commercial Web bundle are not part of the release payload.
+
+Known release limitations
+-------------------------
+D3 preserves the real license-reporting error, empty Play Games account and
+sign-in-required result; the project does not claim LICENSED, Play ownership,
+account authorization or Integrity. D5-G6 remains environment-blocked until a
+second real game input is available; fixtures do not substitute for it.

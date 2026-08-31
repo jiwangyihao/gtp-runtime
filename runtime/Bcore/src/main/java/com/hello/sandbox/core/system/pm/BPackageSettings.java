@@ -1,0 +1,250 @@
+package com.hello.sandbox.core.system.pm;
+
+import android.os.Parcel;
+import android.os.Parcelable;
+import android.util.AtomicFile;
+import java.io.FileOutputStream;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import com.hello.sandbox.core.env.BEnvironment;
+import com.hello.sandbox.core.system.user.BUserHandle;
+import com.hello.sandbox.entity.pm.InstallOption;
+import com.hello.sandbox.entity.pm.PackageInstallRequest;
+import com.hello.sandbox.entity.pm.PackageInstallation;
+import java.security.MessageDigest;
+import com.hello.sandbox.utils.CloseUtils;
+import com.hello.sandbox.utils.FileUtils;
+
+/** Created by Milk on 4/21/21. * ∧＿∧ (`･ω･∥ 丶　つ０ しーＪ 此处无Bug */
+public class BPackageSettings implements Parcelable {
+  private static final int PARCEL_MAGIC = 0x47545049;
+  private static final int PARCEL_VERSION = 2;
+  public BPackage pkg;
+  public int appId;
+  public InstallOption installOption;
+  public Map<Integer, BPackageUserState> userState = new HashMap<>();
+  static final BPackageUserState DEFAULT_USER_STATE = new BPackageUserState();
+
+  public BPackageSettings() {}
+
+  public List<BPackageUserState> getUserState() {
+    return new ArrayList<>(userState.values());
+  }
+
+  public List<Integer> getUserIds() {
+    return new ArrayList<>(userState.keySet());
+  }
+
+  public void setInstalled(boolean inst, int userId) {
+    modifyUserState(userId).installed = inst;
+  }
+
+  public boolean getInstalled(int userId) {
+    return readUserState(userId).installed;
+  }
+
+  public boolean getStopped(int userId) {
+    return readUserState(userId).stopped;
+  }
+
+  public void setStopped(boolean stop, int userId) {
+    modifyUserState(userId).stopped = stop;
+  }
+
+  public boolean getHidden(int userId) {
+    return readUserState(userId).hidden;
+  }
+
+  public void setHidden(boolean hidden, int userId) {
+    modifyUserState(userId).hidden = hidden;
+  }
+
+  public void setOfficialHookEnabled(boolean enabled, int userId) {
+    modifyUserState(userId).officialHookEnabled = enabled;
+  }
+  public void recordInstallation(PackageInstallRequest request, int userId) {
+    BPackageUserState state = modifyUserState(userId);
+    state.installed = true;
+    state.stopped = true;
+    state.virtualUid =
+        userId >= 0 ? BUserHandle.getUid(userId, appId) : appId;
+    state.initiatingPackageName = request.initiatingPackageName;
+    state.originatingPackageName = request.originatingPackageName;
+    state.installingPackageName = request.installingPackageName;
+    state.dataDir = BEnvironment.getDataDir(pkg.packageName, userId).getAbsolutePath();
+    state.nativeLibraryDir = BEnvironment.getAppLibDir(pkg.packageName).getAbsolutePath();
+    state.resourcePath = pkg.baseCodePath;
+    state.gameProfileRef = request.gameProfileRef;
+  }
+  public void refreshCodePaths() {
+    for (BPackageUserState state : userState.values()) {
+      if (!state.installed) continue;
+      state.resourcePath = pkg.baseCodePath;
+      state.nativeLibraryDir = BEnvironment.getAppLibDir(pkg.packageName).getAbsolutePath();
+    }
+  }
+
+  public PackageInstallation getInstallation(int userId) {
+    BPackageUserState state = readUserState(userId);
+    if (!state.installed) {
+      return null;
+    }
+    PackageInstallation installation = new PackageInstallation();
+    installation.userId = userId;
+    installation.packageName = pkg.packageName;
+    installation.versionCode = pkg.mVersionCode;
+    installation.versionName = pkg.mVersionName;
+    if (pkg.mSignatures != null) {
+      for (android.content.pm.Signature signature : pkg.mSignatures) {
+        installation.signatureSha256.add(sha256(signature.toByteArray()));
+      }
+    }
+    installation.baseCodePath = pkg.baseCodePath;
+    installation.splitNames.addAll(pkg.splitNames);
+    installation.splitCodePaths.addAll(pkg.splitCodePaths);
+    installation.initiatingPackageName = state.initiatingPackageName;
+    installation.originatingPackageName = state.originatingPackageName;
+    installation.installingPackageName = state.installingPackageName;
+    installation.virtualUid = state.virtualUid;
+    installation.dataDir = state.dataDir;
+    installation.nativeLibraryDir = state.nativeLibraryDir;
+    installation.resourcePath = state.resourcePath;
+    installation.gameProfileRef = state.gameProfileRef;
+    installation.installFlags = installOption.flags;
+    installation.officialHookEnabled = state.officialHookEnabled;
+    return installation;
+  }
+
+  private static String sha256(byte[] value) {
+    try {
+      byte[] digest = MessageDigest.getInstance("SHA-256").digest(value);
+      StringBuilder result = new StringBuilder(digest.length * 2);
+      for (byte b : digest) {
+        result.append(String.format(java.util.Locale.ROOT, "%02x", b & 0xff));
+      }
+      return result.toString();
+    } catch (Exception e) {
+      throw new IllegalStateException("SHA-256 unavailable", e);
+    }
+  }
+
+  public void removeUser(int userId) {
+    userState.remove(userId);
+  }
+
+  public BPackageUserState readUserState(int userId) {
+    BPackageUserState state = userState.get(userId);
+    if (state == null) {
+      state = new BPackageUserState();
+    }
+    state = new BPackageUserState(state);
+    // xp模块所有用户可见、如果开启的话
+    if (installOption.isFlag(InstallOption.FLAG_XPOSED)
+        && BXposedManagerService.get().isModuleEnable(pkg.packageName)
+        && BXposedManagerService.get().isXPEnable()) {
+      state.installed = true;
+    }
+    if (userId == BUserHandle.USER_ALL) {
+      state.installed = true;
+    }
+    return state;
+  }
+
+  private BPackageUserState modifyUserState(int userId) {
+    BPackageUserState state = userState.get(userId);
+    if (state == null) {
+      state = new BPackageUserState();
+      userState.put(userId, state);
+    }
+    return state;
+  }
+
+  public boolean save() {
+    synchronized (this) {
+      Parcel parcel = Parcel.obtain();
+      AtomicFile atomicFile = new AtomicFile(BEnvironment.getPackageConf(pkg.packageName));
+      FileOutputStream fileOutputStream = null;
+      try {
+        writeToParcel(parcel, 0);
+        parcel.setDataPosition(0);
+        fileOutputStream = atomicFile.startWrite();
+        FileUtils.writeParcelToOutput(parcel, fileOutputStream);
+        atomicFile.finishWrite(fileOutputStream);
+        return true;
+      } catch (Throwable e) {
+        e.printStackTrace();
+        atomicFile.failWrite(fileOutputStream);
+        return false;
+      } finally {
+        parcel.recycle();
+        CloseUtils.close(fileOutputStream);
+      }
+    }
+  }
+
+  @Override
+  public int describeContents() {
+    return 0;
+  }
+
+  @Override
+  public void writeToParcel(Parcel dest, int flags) {
+    dest.writeInt(PARCEL_MAGIC);
+    dest.writeInt(PARCEL_VERSION);
+    dest.writeParcelable(this.pkg, flags);
+    dest.writeInt(this.appId);
+    dest.writeParcelable(this.installOption, flags);
+    dest.writeInt(this.userState.size());
+    for (Map.Entry<Integer, BPackageUserState> entry : this.userState.entrySet()) {
+      dest.writeValue(entry.getKey());
+      dest.writeParcelable(entry.getValue(), flags);
+    }
+    dest.writeInt(this.userState.size());
+    for (Map.Entry<Integer, BPackageUserState> entry : this.userState.entrySet()) {
+      dest.writeInt(entry.getKey());
+      dest.writeByte(entry.getValue().officialHookEnabled ? (byte) 1 : (byte) 0);
+    }
+  }
+
+  protected BPackageSettings(Parcel in) {
+    int magic = in.readInt();
+    int version = in.readInt();
+    if (magic != PARCEL_MAGIC || version < 1 || version > PARCEL_VERSION) {
+      throw new IllegalStateException("Unsupported package settings format: " + version);
+    }
+    this.pkg = in.readParcelable(BPackage.class.getClassLoader());
+    this.appId = in.readInt();
+    this.installOption = in.readParcelable(InstallOption.class.getClassLoader());
+    int userStateSize = in.readInt();
+    this.userState = new HashMap<Integer, BPackageUserState>(userStateSize);
+    for (int i = 0; i < userStateSize; i++) {
+      Integer key = (Integer) in.readValue(Integer.class.getClassLoader());
+      BPackageUserState value = in.readParcelable(BPackageUserState.class.getClassLoader());
+      this.userState.put(key, value);
+    }
+    if (version >= 2) {
+      int hookStateSize = in.readInt();
+      for (int i = 0; i < hookStateSize; i++) {
+        int userId = in.readInt();
+        boolean enabled = in.readByte() != 0;
+        BPackageUserState state = this.userState.get(userId);
+        if (state != null) state.officialHookEnabled = enabled;
+      }
+    }
+  }
+
+  public static final Creator<BPackageSettings> CREATOR =
+      new Creator<BPackageSettings>() {
+        @Override
+        public BPackageSettings createFromParcel(Parcel source) {
+          return new BPackageSettings(source);
+        }
+
+        @Override
+        public BPackageSettings[] newArray(int size) {
+          return new BPackageSettings[size];
+        }
+      };
+}

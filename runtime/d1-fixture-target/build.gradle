@@ -1,0 +1,31 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace "io.github.community.gtp.cg1.target"
+    compileSdkVersion rootProject.ext.compileSdkVersion
+    buildToolsVersion rootProject.ext.buildToolsVersion
+    ndkVersion "29.0.13846066"
+
+    defaultConfig {
+        applicationId "io.github.community.gtp.cg1.target"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode project.findProperty("fixtureVersionCode")?.toInteger() ?: 2
+        versionName project.findProperty("fixtureVersionName") ?: "0.2.0"
+        ndk { abiFilters "arm64-v8a" }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    packagingOptions { jniLibs.useLegacyPackaging = true }
+
+    externalNativeBuild {
+        cmake {
+            path file("src/main/cpp/CMakeLists.txt")
+            version "3.22.1"
+        }
+    }
+}

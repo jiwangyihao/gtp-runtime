@@ -1,28 +1,71 @@
 # 领域词汇
 
-- **平台**：承载目标游戏、运行证据和社区翻译成果的产品整体。
-- **目标游戏**：经显式允许、玩家希望阅读中文译文的游戏。
-- **guest**：由容器基座承载、但未作为独立系统应用进程运行的应用实例。中文说明中保留 `guest`，避免与 Android 用户或访客账号混淆。
-- **容器基座**：负责准备并运行 guest、维护其逻辑安装记录和协调系统交互的运行环境。
-- **Kernel Identity**：内核对一次进程或 Binder 调用实际观察到的 Linux UID、PID 及进程代次。它不能由 guest 自报身份替代。
-- **Guest Principal**：容器依据受信任安装记录和进程记录赋予 guest 的逻辑身份，包括包、证书、虚拟用户和进程关联；它不等同于 Kernel Identity。
+- **平台**：承载受支持游戏目录、运行证据、Engine/Hook Adapter 和社区翻译成果的产品整体。
+- **受支持游戏目录**：由平台显式维护、逐版本声明支持等级的游戏集合；它可以持续增加，但不等于任意 APK 兼容。
+- **目标游戏**：目录中正在安装、验证或运行的一个具体游戏及版本。
+- **guest**：由兼容运行环境承载、但未作为独立系统安装应用运行的应用实例。中文说明中保留 `guest`，避免与 Android 用户或访客账号混淆。
+- **substrate**：为 guest 提供 Android 进程、身份、PackageManager、组件、Provider/Binder、存储、窗口/输入/音频和 GMS 所需系统语义的运行基座；可以是应用级 Kernel、全面 clean-room Kernel 或系统级 Android cell。
+- **目录受限的兼容运行时**：只承诺受支持游戏目录和 capability 矩阵，不承诺任意 APK；其外部接口可以窄，但内部 Android/GMS 兼容面可能很广。
+- **首发支持矩阵**：首个可发布版本对外承诺并必须完成 D1–D5 验收的宿主范围；当前仅为 Android 16/API 36、`arm64-v8a`。候选上游对 Android 9–15 或其他 ABI 的文档声明属于候选证据，不自动进入 GTP 产品支持范围；API 28/35 作为未来扩展输入保留。
+- **多游戏共存安装**：同一虚拟用户中同时保留多个游戏的安装记录、base/split、虚拟 UID 和隔离数据目录；不等于并发执行安装事务，也不要求多个游戏同时运行。
+- **Kernel Identity**：内核对一次实际进程或 Binder 调用观察到的宿主 Linux UID、PID、进程代次及安全凭据；应用级容器通常保持该宿主凭据，它不要求等于 guest 虚拟 UID，也不会因代理参数改写而改变。
+- **Guest Principal**：容器依据受信任安装记录和进程记录赋予 guest 的逻辑身份，包括包、证书、虚拟用户、虚拟 UID 和进程关联；它不等同于 Kernel Identity。
+- **Runtime Identity Projection（运行时身份投影）**：容器为让 guest 契约经宿主进程和 proxy 组件运行，将 Guest Principal 投影为调用参数、package/UID/user、Provider authority、PackageManager 或 installer attribution 视图；投影后的字段构成接收端点实际使用的运行时视图，具体语义由端点契约和实现模式决定。该视图与 Play ownership、许可证响应和 Integrity verdict 是不同的事实层。
+- **Identity Projection Record（身份投影记录）**：可选的代理诊断记录，可包含 host Kernel Identity、Guest Principal、投影前后字段、接收方、投影规则版本、原始调用链、端点观察和后端结果状态；未启用该记录不单独改变候选或证据结论。
+- **guest session**：一次已安装 guest 的运行实例，绑定包、虚拟用户、进程槽和进程代次；停止后安装记录与数据继续存在。
+- **Provider transport session**：一个 guest session 访问指定 Provider 的逻辑通道，关联 Guest Principal、实际端点 Kernel Identity、Provider 进程代次与 transport 代次；它不是许可证响应、Play ownership 或 Integrity verdict。
+- **Provider lease**：平台为仍有效的 Provider transport session 发出的不透明生命周期引用；它不是 UID/PID、Binder 或可序列化的 guest 身份，transport 死亡或代次变化后失效。
+- **Provider generation**：Provider 进程或 transport 的一次 incarnation 标识；重启或替换产生新代次，旧通道不能沿用。
 - **声明身份**：APK Manifest、包名或调用参数声称的身份。声明身份本身不是调用者证明。
-- **端点观察**：服务端在处理实际调用时取得的 Kernel Identity、包管理视图和调用结果。
-- **installer attribution（安装来源归因）**：安装记录对安装方与发起方的归属描述；它是客户端决策输入，不等同于 Play ownership、许可证响应或 Integrity verdict。
+- **端点观察**：接收方实际接收到并处理的 caller/package/UID/signature/service 视图、包管理视图及调用结果；它描述端点语义，与投影前的 Guest Principal、Play ownership、许可证响应和 Integrity verdict 分别定义。Projection Record 是否保存由实验与实现模式决定。
+- **installer attribution（安装来源归因）**：真实系统安装会话或虚拟安装记录向调用方提供的安装方与发起方视图；它可以是 Runtime Identity Projection 的字段，但不等同于 Play ownership、许可证响应或 Integrity verdict。
 - **Play ownership**：Google Play 账号与目标包之间由 Play 后端维护的取得/购买关系；安装来源字段不能证明该关系。
-- **许可证响应**：许可端点针对一次真实请求返回的结果；它不能由安装来源字段或客户端本地分支推导。
+- **许可证响应**：许可端点针对一次实际请求返回的结果；它不能由安装来源字段或客户端本地分支推导。
 - **Integrity verdict**：完整性服务对具体请求和运行环境返回的判定；它与安装来源、Play ownership 和许可证响应分别记录。
 - **机制验证**：隔离一个接口、处理变量或调用链进行的可证伪实验；通过只证明该机制，不代表产品可交付。
-- **历史旁路**：已证明某些独立机制但不再属于产品目标的实验路线；保留其证据，不继续扩展，也不用于替代主线验收。
-- **兼容层**：在不改变上游安全或许可证语义的前提下，使目标游戏依赖的系统契约可被满足的模块。
-- **Hook Runtime**：在受控 guest 进程中提供 Java/ART 与 native 观测、取文和呈现接入点的运行模块。
-- **翻译载荷**：通过 Hook Runtime 取得文本片段并产生译文块的游戏相关逻辑；它不负责 GMS、账号或容器身份。
-- **规则包**：可独立发布、审阅和升级的一组原文匹配与译文规则。
+- **Stage 0 决策包**：正式开发前用最小、可替代实验形成的路线选择输入，包含已证机制、已否决实现、必须重写的契约和开发难度画像；它不要求产品机制预先实现。
+- **V0 最小静态冻结**：正式构建验证前对候选仓库进行的常规静态登记：固定仓库/commit、工作树与子模块，记录根许可证和显式 NOTICE/第三方声明、构建入口/工具链、直接依赖、预编译制品路径及明显风险。它不要求完整传递依赖、全树逐文件权属证明或完整 SBOM；这些按实际迁入与发布范围后置。
+- **社区来源审计**：独立开源项目按实际进入仓库或发布物的材料维护上游 revision、LICENSE/NOTICE、修改记录和 SBOM；明确冲突的非标准许可证材料与来源不明二进制在发布前替换、排除或向上游补证。普通开发不以律师审阅或逐个普通源码文件证明独立权属为默认前置；真实争议才升级处理。
+- **P1–P5 候选选择验证**：正式开发前的基座选择流程。P1 原样构建、P4 只读 seam 复核与 P5 决策记录采用共同框架；P2 `documentation-claim` 与 P3 `source-entry` 按 C、B、A 各自固定上游材料生成。C → B → A 仅是历史验证资源优先级。2026-08-23，项目确认纯开源、接受 GPLv3，并完成 P5：选择 C `Monster-GM/sandbox@0a4d3d4` 作为 GPL-3.0 受控 fork 的开发起点，A/B 保留为 donor/reference。固定无职仍属于 `target-game-observation`；历史 `C-GATE` 只保留为实验标签。
+2026-08-20 至 2026-08-21 的 C 历史 P4-C 证据使 API 36/arm64 普通 guest 多次完成 Activity、Provider 与 Service，并定位了 Provider transport/session 缺口。2026-08-25 的 D1 产品实现已闭合多包安装事实、完整 vUID、process generation、类型化 Provider Lease 和固定无职 M0–M2；2026-08-28 的 D2 又闭合固定版本 Hook Runtime、M3/H2/H3/H7、禁用控制和 generation 重注册；2026-08-31 的 D4 又在固定无职版本上闭合进程内文本观测、确定性 Rule Pack、首条中文呈现、递归/版本拒绝和生命周期回归。D5-G5 随后在空数据稳定包名 `top.jwyihao.gtp.runtime` 0.1.0、仓库外项目签名和正式 release/R8 载荷上复验普通 fixture 与 `TEXT_REPLACED`，关闭来源、签名和载荷门槛。上述结果不回填上游声明，也不证明条款后的游戏流程、`LICENSED`、ownership、Integrity 或 D3 业务通过；D5-G6 第二款真实游戏仍为非阻断环境缺失。
+2026-08-30 的 D3 验证新增 transaction-scoped Service BindingLease，并在 API 36/arm64 真机复核冻结 Vending/GMS/目标摘要；synthetic fixture 到达未修改 Vending 的 `checkLicenseV2`，服务端原样保留未登录并抑制负结果。随后在设备解锁、冻结输入不变时从真实 carrier 前台点击无职：目标 Unity Activity 保持前台，LicenseClient 连接 Vending 后在 license reporting 请求记录原始错误；Play Games GAMES 请求到达，microG 返回空账户/sign-in-required，Resolution/SignIn Activity 到达后返回 Unity；未记录 `LICENSED`、ownership 或 Integrity。真实路径已观察，但目标所需业务结果尚未闭合，D3 仍未通过。
+2026-08-21 的 B 原样验证先在 Windows 因 README JDK 17 与源码 Java 21、AIDL 路径注释冲突而环境阻断；随后在不修改固定提交的 Ubuntu 24.04 POSIX 隔离环境，以 OpenJDK 21/Gradle 8.13/compileSdk 35/NDK 29.0.13846066 成功产出 arm64、armeabi-v7a、universal APK。API36/arm64 超声明观察完成 Activity、Provider、bound Service 和重启后安装记录回归。该证据保留 B 的 donor/reference 价值，不改变已完成的 C 基座选择。
+- **文档声明**：固定候选的 README、release notes 或同等上游文档明确承诺的能力；只有在匹配环境和输入下运行，才能判定通过或原样能力失败。
+- **当前源码入口**：固定候选中可静态定位的类、任务、服务、UI 或加载链；它只证明入口存在，不证明可构建、可到达或运行成功，也不能自动改写为上游能力承诺。
+- **GTP 推定用途**：GTP 根据静态材料对某段上游设计的保留、改造、替换或对照价值所作判断；它只进入适配与选型，不是候选现状证据。
+Provider/Binder/process-session 由 ADR 0003 的类型化、线性 `ProviderLease<System>` / `ProviderLease<Virtual>` 承载。D1 已实现 `ProviderTransport.open → ProviderLease.call → close`、system/virtual adapter、session/generation/death 与结构化失败，并以 JVM synthetic 红环和 Android 双 fixture 验证；D2 已在同一 session/process-generation 模型上实现并验证不依赖 Xposed 类型的 Hook Runtime 与固定 Unity/IL2CPP Adapter。D3 仍负责真实 GMS/GSF/Vending 业务结果，D1/D2 transport 与 Hook 成功不能替代后端结论。
+- **D3 产品验证：**Service bind/peek 通过发送方 guest session、Kernel UID/PID、发送方/目标 generation 和 delegate Binder 签发 transaction-scoped lease；冻结输入与未修改 microG synthetic 负结果已取得证据。固定无职真实前台路径已记录许可报告错误、Play Games 空账户/sign-in-required 及 GMS Provider/Service 路由，并回到 Unity；这些是真实原始结果，不等于 `LICENSED`、账号授权、ownership、Integrity 或 D3 通过。
+- **D2 产品验证：**Hook Runtime 对固定版本/签名/build ID 做 fail-closed 校验，LibraryReady 按 process generation 幂等处理，禁用时不阻断 D1；Java/native probe、IL2CPP selector 和生命周期重注册已取得 API36/arm64 证据。
+- **D1–D5 产品开发与验收**：基座选定后的 GTP 产品阶段。D1 已完成多包/进程代次/Provider Lease 与无职 M0–M2；D2 已完成 Hook Runtime/Engine Adapter 与 M3/H2/H3/H7；D3 已完成 Service BindingLease、冻结输入、synthetic Vending 前置和一次真实无职路径观察，但许可报告、Play Games 账号与目标所需 GMS/Provider/Service 业务结果仍未闭合；D4 已完成固定无职的进程内取文、确定性规则、首条中文呈现和三轮冷启动/五次前台生命周期回归；D5-G1 至 G5 已关闭并冻结 `top.jwyihao.gtp.runtime` 0.1.0、GitHub Releases 渠道、仓库外稳定证书、SPDX SBOM/NOTICE 与最终 release/R8 回归。D5-G6 因没有第二款真实游戏输入保持非阻断环境缺失，不宣称第二款游戏兼容。
+- **无职首轮验收**：首轮只用固定版本 `jp.gree_ent.mushoku` 验证“从多包安装接口导入、guest 启动、可操作游戏画面、目标实际触发的 GMS 路径、Unity/IL2CPP 进程内取文和至少一处中文呈现”；它限制验收样本，不限制容器的多游戏共存安装设计，也不证明所有已安装游戏兼容。
+- **开发难度画像**：按未知契约、需拥有的代码、Android 版本耦合、身份安全风险、上游来源风险和可验证性描述一条实现路线的成本与不确定性；不用日历工期代替证据。
+- **历史旁路**：已证明某些独立机制、但不属于当前首轮 first-class 路径的实验路线；保留其证据，后续若作为独立可选 Adapter 或社区模块重启，必须建立自己的验收链，不能替代主线证据。
+- **兼容层**：在不改变上游安全或许可证语义的前提下，使目录游戏依赖的 Android/GMS 契约可被满足的模块。
+- **GMS capability**：一组独立声明和验收的 Google/Play 能力，例如 Vending/license、Auth/Account、Games、GCM/Firebase、Billing、Play Core/PAD、Update/Review 或 Integrity；不得压缩为单个 `gmsRequired` 布尔值。
+- **Engine/Hook Adapter**：由受信任代码提供、面向一个引擎/运行时族的库发现、文本观测、呈现和生命周期实现；Unity IL2CPP、Unity Mono、Unreal、Cocos 等分别维护。
+- **Hook Runtime**：在受控 guest 进程中承载平台维护且与目标版本绑定的 Engine/Hook Adapter，并提供结构化取文和呈现 seam 的官方运行模块；用户模块可以使用自己的 loader 和 Hook 实现，但其结果不自动成为 Hook Runtime 的官方兼容证据。
+- **翻译载荷**：通过 Hook Runtime 取得文本片段并产生译文块的游戏相关逻辑；它不负责 GMS、账号或 substrate 身份。
+- **Game Profile**：声明某个游戏版本、签名、引擎 adapter、库 build ID、所需 capability、兼容状态和规则来源引用的清单；它本身不执行社区代码。
+- **规则包/规则文件**：可独立发布、审阅和升级的确定性上下文键、文本 ID/固定特征匹配、固定译文、布局提示、证据与许可证集合；普通执行不包含可执行代码、宿主补丁或身份/许可证处理。
+- **Rule Source**：规则或脚本的实际来源记录，可是 GitHub URL/路径/branch/tag/commit 或用户选择的本地文件/目录；平台可记录 revision 或摘要用于提示、复现和回滚，但来源位置本身不产生信任。
+- **导入原件基线**：平台记录的 base APK、split APK 和原始 asset 来源及预期摘要；官方证据只接受从干净进程启动、全程未加载任何用户模块并经模块权限之外可信复核后字节匹配的运行。当前同 UID 应用容器没有证明这些字节能抵御恶意进程内模块改写，因此它首先是证据准入规则，不是物理不可变保证；它也不证明 guest 可写状态干净。
+- **派生副本**：平台支持流程由导入原件生成、与官方原件记录分开寻址并明确标记的安装或文件集合；记录父级摘要、生成模块、处理变量和自身摘要，不进入原件官方基线。
+- **可信可写状态基线**：guest 数据目录、数据库、存档、配置、缓存和生成文件从模块权限之外维护的可信干净快照重建，或清空后由官方路径初始化；若必须保留状态，则完整记录每项输入的来源与摘要并由模块权限之外的主体复核。禁用模块、safe mode、进程重启或重新导入 APK 不能单独恢复该基线。
+- **模块作用域**：用户选择的目标进程或 guest 集合，以及 loader 的正常注入路由；它不是安全授权边界。任意进程内 DEX/native 模块拥有目标进程的地址空间和实际 Linux UID 权限，同 UID 可达文件及 root/内核 substrate 的更广行为按实际环境记录。
+- **用户启用源码/Native 模块**：用户明确选择执行并信任进入目标进程的源码、DEX/JAR、native 或 Hook 扩展；用户承担其崩溃、性能、隐私、内容质量和同进程权限范围内的副作用风险。平台不以人工审计、allowlist 或逐 Hook 批准作为执行前提，也不在缺少不同 UID/进程和内核强制存储隔离时宣称能约束恶意模块；任何曾加载该类模块的运行，以及此后未恢复可信可写状态基线的无模块运行，均为用户模块环境观察，不进入官方 A/B/C 基线。
+- **普通规则执行**：对已解析 Rule Pack/规则文件进行无副作用、确定性匹配的过程；Rule Pack 不执行代码，未知或冲突文本按固定优先级处理。
+- **guest-local Hook 注册**：用户模块或平台 Engine/Hook Adapter 可选择使用的目标包、版本/build、selector、operation 和上下文配置；它是一种 guest 运行接口，不是平台签发的授权对象，也不是用户模块唯一允许的实现方式。
+- **Hook Runtime 复核**：平台维护的官方 Adapter 对自身注册路径检查目标 package/version/signature/build ID、实际方法签名、对象/组件上下文、线程、重入和进程代次；用户模块可以自行承担兼容性判断。
+- **扩展尽力恢复**：脚本或用户模块异常、超时、watchdog 熔断、native crash 或 guest 不可用时，尝试停止扩展、原值透传、安全卸载或重启 guest；同进程模块可以破坏这些机制，且其持久修改会被后续进程继承。恢复官方基线仍需可信制品复核和可写状态重建/清空（或完整来源与摘要复核），因此 safe mode、重启和重新导入 APK 都不是安全隔离或基线恢复保证。
+- **截图辅助路径**：不是首轮翻译的 first-class 路径；后续可以作为独立可选 Adapter 或用户模块接入，并建立自己的证据，不能替代进程内取文/呈现证据。
+- **固定文本特征**：由受信任 Engine/Hook Adapter 产生的稳定 ID 或字段元组，例如文本 ID、语义角色、场景和节点键；不包含任意函数地址、指针或字节偏移。
 - **文本片段**：一次从目标游戏取得的、带屏幕位置或运行上下文的原文。
 - **译文块**：与文本片段对应、供玩家阅读的目标语言文字。
-- **架构闸门**：其证据结果决定某种系统拓扑能否继续采用的可证伪实验；闸门失败时必须停止对应路线。
+- **架构闸门**：其证据结果决定某个实现材料、拓扑或契约方案能否继续采用的可证伪实验。闸门失败时停止或重做对应实现方案；当容器化属于产品约束时，失败不能取消容器化本身。
+- **代码母体候选**：用于实现应用级 VirtualApp substrate 的固定上游提交；完成 V0 后进入 P1–P5 原样验证，在 P5 选择前不是产品基座。本地签名、密钥或凭据是故意不入库的外部开发者输入，其缺失不否定候选；候选没有预先实现 GTP 的 M0–M4、GMS、Hook Runtime 或翻译也不是开发前失败。
+- **吸收式重写**：在保留可观察架构输入的前提下，由 GTP 拥有并重写身份、Provider/Binder、现代 PM、进程模型和证据契约；它与整树 fork、vendor 或直接依赖一样，在 P5 根据候选原样证据和预计改造量决定，产品能力随后在 D1–D5 实现。
 - **证据**：由明确来源、版本、时间和观测方法支持的事实记录，不能由计划、推断或单个日志标签替代。
 - **A 证据链**：许可证与 GMS 的独立验收链，包括真实身份、真实账号、真实服务绑定和真实后端结果。
 - **B 证据链**：容器稳定性的独立验收链，包括进程、组件、渲染、输入、前后台和恢复行为。
-- **C 证据链**：Unity/IL2CPP 翻译效果的独立验收链，包括实际取文、规则命中和译文呈现。
+- **C 证据链**：Engine/Hook Adapter 与翻译效果的独立验收链，包括实际取文、规则命中、译文呈现及版本兼容；首个子链是 Unity/IL2CPP。
 - **可交付**：A、B、C 中产品声明要求的全部证据均已在支持矩阵内通过，而非仅完成构建、注入或单次启动。

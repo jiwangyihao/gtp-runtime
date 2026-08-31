@@ -1,0 +1,98 @@
+{
+  "schema": "gtp.experiment.d5-g5-signing-preflight.v1",
+  "status": "passed-technical-preflight-stable-project-release-key-open",
+  "scope": {
+    "claim": "Sign the post-G1 arm64 release candidate with a repository-external nonrelease key, verify the supported API36 signature scheme, rescan payload/SBOM/NOTICE, and run release/R8 Android16 regressions.",
+    "basis": [
+      "source-entry",
+      "target-game-observation"
+    ],
+    "doesNotClaim": [
+      "the Android Debug certificate is the project release identity",
+      "D5-G5 is closed",
+      "the signed candidate is approved for publication",
+      "D5-G6 second-game coexistence passed",
+      "D3 LICENSED, account authorization, ownership or Integrity passed"
+    ]
+  },
+  "unsignedArtifact": {
+    "path": "app/build/outputs/apk/SandBox64/release/app-SandBox64-release-unsigned.apk",
+    "size": 12776300,
+    "sha256": "058fa7a995599c1d54f387172e225b66c4d8cd1e7ac52e6db4a4d73062a89e23",
+    "memberCount": 1245,
+    "signed": false,
+    "signatureVerification": "unsigned development artifact"
+  },
+  "signedCandidate": {
+    "status": "passed-with-nonrelease-debug-certificate",
+    "artifact": {
+      "path": "app/build/outputs/apk/SandBox64/release/app-SandBox64-release-signed-candidate.apk",
+      "size": 12785987,
+      "sha256": "5bdf3aeb411de4dcfc68d71a56c19609ec1014c45672440382970c408c3f2439",
+      "memberCount": 1245
+    },
+    "signature": {
+      "v1": false,
+      "v2": false,
+      "v3": true,
+      "v31": false,
+      "v4": false,
+      "signerCount": 1,
+      "certificateDn": "C=US, O=Android, CN=Android Debug",
+      "certificateSha256": "148cfd1a2b350712d71f170d62972372bf295bf18e77de022eb9123ea9689def",
+      "keyAlgorithm": "RSA",
+      "keyBits": 2048
+    },
+    "contentRescan": {
+      "sameZipMembersAsUnsigned": true,
+      "changedMembers": [],
+      "forbiddenMembers": []
+    },
+    "boundary": "The repository-external default Android debug key proves the signing and rescan workflow only. It is not the stable project release identity and cannot close D5-G5."
+  },
+  "android": {
+    "device": "99d80eb1",
+    "api": 36,
+    "abi": "arm64-v8a",
+    "ordinaryFixture": [
+      "generation=405",
+      "RUNTIME_DISABLED",
+      "TARGET_READY hook=ORIGINAL count=6 provider=PROVIDER_OK uid=10004 appUid=10004",
+      "SERVICE_BOUND",
+      "SERVICE_CONNECTED",
+      "no selected AndroidRuntime fatal"
+    ],
+    "targetGame": [
+      "generation=406",
+      "OBSERVER_READY",
+      "UNITY/IL2CPP build IDs verified",
+      "ADAPTER_READY nativeProbe calls=1 exits=1 maxDepth=1 currentDepth=0",
+      "TEXT_HOOK_READY rules=22",
+      "TEXT_REPLACED TAP TO START -> 点击开始",
+      "no selected AndroidRuntime fatal"
+    ]
+  },
+  "artifacts": [
+    {
+      "path": "artifacts/d5-g5-signing-preflight-20260831/apksigner-verify.txt",
+      "bytes": 972,
+      "sha256": "ee94433cec32e13a5cc14e3b97633fd094c013323b7646162b1457fca427ddf9"
+    },
+    {
+      "path": "artifacts/d5-g5-signing-preflight-20260831/release-ordinary-fixture.log",
+      "bytes": 562,
+      "sha256": "d1eec519bcfc334cdca5d45dbbc612c3b2376bacae7f0dccdc7be7166ec85710"
+    },
+    {
+      "path": "artifacts/d5-g5-signing-preflight-20260831/release-mushoku-hook-translation.log",
+      "bytes": 7039,
+      "sha256": "e38b7316a993a6ef90ccf8108e4fcc22872684b72973baaaeb3d2e7524fbf5b0"
+    }
+  ],
+  "decision": {
+    "D5-G1": "passed-closed",
+    "D5-G5": "technical-preflight-passed-awaiting-stable-project-release-key",
+    "D5-G6": "environment-blocked-no-input",
+    "release": "not-approved"
+  }
+}

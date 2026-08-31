@@ -1,0 +1,39 @@
+{
+  "schema": "gtp.v0.command-capture.v1",
+  "scope": "Read-only Git facts captured from the three local candidate checkouts. No build or runtime command was executed.",
+  "candidates": {
+    "C": {
+      "path": "C:/tmp/Monster-sandbox",
+      "commands": {
+        "showTopLevel": {"argv": ["git", "rev-parse", "--show-toplevel"], "stdout": "C:/tmp/Monster-sandbox\n", "exitCode": 0},
+        "head": {"argv": ["git", "rev-parse", "HEAD"], "stdout": "0a4d3d437bcac0775d416cc1c9c8ba66017bebe5\n", "exitCode": 0},
+        "origin": {"argv": ["git", "config", "--get", "remote.origin.url"], "stdout": "https://github.com/Monster-GM/sandbox.git\n", "exitCode": 0},
+        "branch": {"argv": ["git", "branch", "--show-current"], "stdout": "master\n", "exitCode": 0},
+        "workingTree": {"argv": ["git", "status", "--porcelain=v1", "--untracked-files=all"], "stdout": "", "exitCode": 0},
+        "submodules": {"argv": ["git", "submodule", "status", "--recursive"], "stdout": "", "exitCode": 0}
+      }
+    },
+    "B": {
+      "path": "C:/tmp/Mametchi-NewBlackbox",
+      "commands": {
+        "showTopLevel": {"argv": ["git", "rev-parse", "--show-toplevel"], "stdout": "C:/tmp/Mametchi-NewBlackbox\n", "exitCode": 0},
+        "head": {"argv": ["git", "rev-parse", "HEAD"], "stdout": "0be843c0e44a6a26bd1f4c4cde6512e259e14dfc\n", "exitCode": 0},
+        "origin": {"argv": ["git", "config", "--get", "remote.origin.url"], "stdout": "https://github.com/NewBlackboxProjectMametchi/NewBlackbox.git\n", "exitCode": 0},
+        "branch": {"argv": ["git", "branch", "--show-current"], "stdout": "main\n", "exitCode": 0},
+        "workingTree": {"argv": ["git", "status", "--porcelain=v1", "--untracked-files=all"], "stdout": "", "exitCode": 0},
+        "submodules": {"argv": ["git", "submodule", "status", "--recursive"], "stdout": "", "exitCode": 0}
+      }
+    },
+    "A": {
+      "path": "C:/tmp/Loban-NewBlackbox",
+      "commands": {
+        "showTopLevel": {"argv": ["git", "rev-parse", "--show-toplevel"], "stdout": "C:/tmp/Loban-NewBlackbox\n", "exitCode": 0},
+        "head": {"argv": ["git", "rev-parse", "HEAD"], "stdout": "2e4cb8f545ac63670c46d1f1aa1fa334ce672e32\n", "exitCode": 0},
+        "origin": {"argv": ["git", "config", "--get", "remote.origin.url"], "stdout": "https://github.com/Lobanokivan11/NewBlackbox.git\n", "exitCode": 0},
+        "branch": {"argv": ["git", "branch", "--show-current"], "stdout": "main\n", "exitCode": 0},
+        "workingTree": {"argv": ["git", "status", "--porcelain=v1", "--untracked-files=all"], "stdout": "", "exitCode": 0},
+        "submodules": {"argv": ["git", "submodule", "status", "--recursive"], "stdout": "", "exitCode": 0}
+      }
+    }
+  }
+}

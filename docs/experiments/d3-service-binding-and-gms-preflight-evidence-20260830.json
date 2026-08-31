@@ -1,0 +1,258 @@
+{
+  "schema": "gtp.experiment.d3-service-binding-and-gms-preflight.v1",
+  "status": "partial-passed-target-path-observed-business-results-incomplete",
+  "scope": {
+    "claim": "在 GTP 受控 GPLv3 runtime fork 上，以 Android 16/API 36、arm64-v8a 真机验证 D3 的 Service BindingLease、冻结输入、未修改 microG Vending synthetic Service/Provider 路由，以及固定无职真实前台 GMS/Provider/Service 路径。",
+    "doesNotClaim": [
+      "固定无职已沿真实 carrier 前台路径进入 Unity，但目标所需全部 Vending/GMS 业务结果尚未闭合",
+      "收到受保护许可证回调或 LICENSED",
+      "Play ownership、账号授权或 Integrity 通过",
+      "GSF gservices 返回了目标所需数据",
+      "已同意目标游戏利用规约",
+      "D3、D4 或 D5 整体通过"
+    ]
+  },
+  "environment": {
+    "device": "Xiaomi uke / OS3.0.302.0.WOZCNXM",
+    "serial": "99d80eb1",
+    "api": 36,
+    "abi": "arm64-v8a",
+    "selinux": "Enforcing",
+    "carrierPackage": "io.github.community.gtp.runtime",
+    "carrierKernelUid": 10400,
+    "runDate": "2026-08-30"
+  },
+  "fixedInputs": {
+    "microGTag": "v0.3.15.250932",
+    "microGCommit": "352f2d72fa52c6c3c4fdd79d575a071a0da72ad1",
+    "vending": {
+      "package": "com.android.vending",
+      "versionCode": 84022630,
+      "versionName": "0.3.15.40226",
+      "sha256": "a973e0235a2829773a4faf36d235d5f703d1c04a2adff674ebaa535a2e78f937",
+      "deviceDigestMatched": true
+    },
+    "gms": {
+      "package": "com.google.android.gms",
+      "versionCode": 250932030,
+      "versionName": "0.3.15.250932",
+      "sha256": "52597e77fd25fdd347574d0457ed1936a4b9561cf4c8d34e7ac8dd8191dfd4b9",
+      "deviceDigestMatched": true
+    },
+    "target": {
+      "package": "jp.gree_ent.mushoku",
+      "versionCode": 828343,
+      "versionName": "1.0.8",
+      "baseSha256": "50f7dbb7e4c53eb056b1732596298cf4bd70f432da6f4a7d666b4e9edcd724ed",
+      "arm64SplitSha256": "51ccee61fccd3d6f1d309a74503dcde36e0f2e6e936bd2b8fec7627f1fe46b76",
+      "deviceDigestsMatched": true,
+      "installer": "com.android.vending",
+      "virtualUid": 10003
+    }
+  },
+  "implementedContracts": [
+    "Service bind and peek callers must resolve to the active guest ProcessRecord with matching Kernel UID/PID",
+    "ProxyServiceRecord carries sender user/package/process/generation, sender Kernel UID/PID/process token, connection token and target generation",
+    "one BindingLeaseBinder owns one sender process generation, target Service generation and Binder delegate",
+    "each incoming transaction validates active session, target generation, Binder liveness and actual caller UID/PID before installing a transaction-local projection scope",
+    "PackageManager UID/package projection is visible only inside the validated transaction scope",
+    "unbind, Service destroy, process-token death, delegate Binder death and replacement wrapper close the corresponding lease",
+    "peekService returns the same validated wrapper path and its detached wrapper is retained by ServiceRecord until Service/delegate lifecycle closure"
+  ],
+  "tests": {
+    "bindingLease": {
+      "count": 7,
+      "failures": 0,
+      "errors": 0,
+      "coverage": [
+        "matching UID/PID",
+        "oneway unavailable PID with verified UID",
+        "wrong PID and UID rejection",
+        "stale sender generation",
+        "Binder death and close",
+        "closing one same-generation lease does not invalidate a sibling lease"
+      ]
+    },
+    "providerLeaseRegression": {
+      "count": 8,
+      "failures": 0,
+      "errors": 0
+    },
+    "hookRuntimeRegression": {
+      "count": 6,
+      "failures": 0,
+      "errors": 0
+    },
+    "build": {
+      "toolchain": "Gradle 7.3.3, Azul JDK 17.0.18, compileSdk/build-tools 36.1.0, NDK 29.0.13846066",
+      "tasks": [
+        ":provider-lease-core:test",
+        ":hook-runtime-core:test",
+        ":Bcore:compileV8DebugJavaWithJavac",
+        ":app:assembleDebug",
+        ":d1-fixture-target:assembleDebug",
+        ":d1-fixture-peer:assembleDebug",
+        ":d1-harness:assembleDebug"
+      ],
+      "status": "passed",
+      "warnings": [
+        "NDK 29 metadata reports riscv64 unsupported by the current Android Gradle Plugin",
+        "NDK maximum platform API 35 warning while compiling the API 36 Java target",
+        "legacy D8 reports API 36 beyond its supported desugaring level"
+      ]
+    }
+  },
+  "syntheticVendingRun": {
+    "runWindow": "2026-08-30 02:24:39-02:24:54 +08:00",
+    "client": "io.github.community.gtp.cg1.target.D3ProbeService",
+    "observations": [
+      "VENDING_SETTING updated=1 licensing=1",
+      "GSERVICES_QUERY cursor=false count=-1",
+      "CHECKIN_QUERY cursor=true count=1 androidId=0",
+      "LICENSING_BIND resolved=com.android.vending/com.android.vending.licensing.LicensingService bound=true",
+      "LICENSING_CONNECTED uid=10004 packages=[io.github.community.gtp.cg1.target]",
+      "LICENSING_CALL_SENT package=io.github.community.gtp.cg1.target",
+      "FakeLicenseService checkLicenseV2(io.github.community.gtp.cg1.target, ...) reached the unmodified service",
+      "FakeLicenseService reported: not checking license, as user is not signed in",
+      "FakeLicenseService suppressed its negative license result for the synthetic package",
+      "no ILicenseV2ResultListener callback or AndroidRuntime crash in the selected log window"
+    ],
+    "callback": "not-delivered-by-the-unmodified-service-because-the-not-signed-in-negative-result-was-suppressed",
+    "meaning": "证明最终 carrier 上冻结未修改 Vending 的 Service 解析、绑定、连接和 checkLicenseV2 服务端分派可达，并保留“未登录且服务端抑制负结果”的真实语义；没有伪造回调，synthetic client 不能替代固定无职实际路径。"
+  },
+  "targetActualPathBlockedAttempt": {
+    "runWindow": "2026-08-30 02:15:28-02:19:13 +08:00",
+    "launchAccepted": true,
+    "guestProcess": {
+      "pid": 12693,
+      "kernelUid": 10400,
+      "process": "io.github.community.gtp.runtime:black",
+      "packageLoaded": "jp.gree_ent.mushoku"
+    },
+    "observations": [
+      "LAUNCH user=0 pkg=jp.gree_ent.mushoku result=true",
+      "guest process loaded package and registered 15 broadcasts",
+      "device remained under secure Keyguard with display off/sleep token",
+      "target Activity did not resume and this run emitted no LicenseClient/LicensingService/checkLicense event",
+      "the 45-second instrumentation sleep completed only after the device was woken; no protected result was inferred"
+    ],
+    "status": "environment-blocked-secure-keyguard",
+    "supersededBy": "targetActualPathRun"
+  },
+  "targetActualPathRun": {
+    "runWindow": "2026-08-30T14:59:34+08:00..2026-08-30T15:01:04+08:00",
+    "entry": "真实 carrier 前台 HomeAct 游戏列表点击坐标 [1382, 1454]",
+    "launchAccepted": true,
+    "target": {
+      "package": "jp.gree_ent.mushoku",
+      "virtualUser": 0,
+      "virtualUid": 10003,
+      "guestProcess": "io.github.community.gtp.runtime:p0",
+      "pid": 14335,
+      "kernelUid": 10400,
+      "processGeneration": 78,
+      "activity": "jp.gree_ent.mushoku/com.unity3d.player.UnityPlayerActivity"
+    },
+    "observations": [
+      "carrier 前台点击后 ActivityTaskManager 接受 LauncherActivity 和 ProxyActivity$P0 启动，guest 进程初始化固定目标并创建 UnityPlayerActivity",
+      "终局 dumpsys 显示 ProxyActivity$P0 state=RESUMED，窗口为目标 UnityPlayerActivity，mCurrentFocus 为目标 UnityPlayerActivity，isKeyguardShowing=false",
+      "目标加载 PlayGamesInitProvider、Firebase/广告等 provider；GMS virtual process 载入 gservices、settings、account、chimera 和 profile providers",
+      "LicenseClient 连接 Vending licensing service，随后发送 license reporting 请求；原始日志记录 Error sending request to license reporting service，未记录 LICENSED 或受保护 license callback",
+      "GamesConnectService 收到 packageName=jp.gree_ent.mushoku 的 GAMES 请求，signIn type 1/0 均到达；autoSelectLogin account=null、Accounts is Empty，真实 sign-in-required resolution UI 启动并返回 Unity",
+      "终局窗口仍保持目标 UnityPlayerActivity 前台；目标进程 14335 在 90 秒窗口结束时仍在进程快照中；日志无 FATAL EXCEPTION、ANR in、am_crash、am_anr、Fatal signal",
+      "未同意利用规约，未把标题页或返回 Unity 视为条款后可玩或完整 GMS 成功"
+    ],
+    "license": {
+      "status": "真实请求已到达；license reporting service 报错",
+      "connected": true,
+      "reportingRequest": "sent-with-service-error",
+      "licensed": false,
+      "protectedCallback": "not-observed"
+    },
+    "playGames": {
+      "status": "真实 sign-in-required，未授权",
+      "account": null,
+      "resolution": "GamesResolutionActivity 和 GamesSignInActivity 已到达并返回 Unity",
+      "ownership": "not-claimed"
+    },
+    "providerService": {
+      "status": "真实路由已观测；目标所需业务完成未建立",
+      "observed": [
+        "目标 guest 载入 com.google.android.gms.games.provider.PlayGamesInitProvider",
+        "目标路径触发 com.google.android.gms.chimera、com.google.android.gms.auth.accounts 和相关 GMS Provider/Service 路由",
+        "未将 Provider 载入、空账户或路由出现解释为目标业务成功"
+      ]
+    },
+    "status": "target-path-observed-business-results-incomplete",
+    "failureMeaning": "真实目标路径已进入前台并记录原始负结果/错误；这不再是 secure Keyguard 环境阻断，也不构成 D3 通过或原样能力失败。"
+  },
+  "artifacts": {
+    "carrierApk": {
+      "path": "runtime/app/build/outputs/apk/SandBox64/debug/app-SandBox64-debug.apk",
+      "sha256": "8e6e941bb9554ba6472ded77d4c4d9c3e4149e0ad93c2ef931d62fd55534790f"
+    },
+    "fixtureApk": {
+      "path": "runtime/d1-fixture-target/build/outputs/apk/debug/d1-fixture-target-debug.apk",
+      "sha256": "e2c110774fdc938252d849599ef70abd0fd7dd1672dd1d40b8034e2963b311d2"
+    },
+    "harnessApk": {
+      "path": "runtime/d1-harness/build/outputs/apk/debug/d1-harness-debug.apk",
+      "sha256": "6fbe4b3da100ac4a1ef8dda880bfa50963d865cb35103be85a6551fe928cc9b0"
+    },
+    "targetRun": {
+      "screenshot": {
+        "path": "docs/experiments/artifacts/d3-service-binding-and-gms-20260830/target-title-screen.png",
+        "bytes": 6527539,
+        "sha256": "da7b75aa2ff984bd7ef2035fbe620be653a09102cd63843ce40d7834dec8c5d5"
+      },
+      "logcat": {
+        "path": "docs/experiments/artifacts/d3-service-binding-and-gms-20260830/target-logcat.txt",
+        "bytes": 3715757,
+        "sha256": "433cba165dcf2004eee0b9a028c148b5fcf6f384912097109ad5cfbb943c301e"
+      },
+      "activities": {
+        "path": "docs/experiments/artifacts/d3-service-binding-and-gms-20260830/target-activities.txt",
+        "bytes": 79239,
+        "sha256": "2d4f5b3ead0605aed5c356163e1f82d1067160c1869e24bec56601a8b3fef703"
+      },
+      "processes": {
+        "path": "docs/experiments/artifacts/d3-service-binding-and-gms-20260830/target-processes.txt",
+        "bytes": 75934,
+        "sha256": "64235eb347f3129e6dbefae47bad92a00e6b90ff229955bd9b534fd1ec451a78"
+      },
+      "instrumentationBackgroundBoundary": {
+        "path": "docs/experiments/artifacts/d3-service-binding-and-gms-20260830/instrumentation-background-launch-boundary.txt",
+        "bytes": 771967,
+        "sha256": "4ebb5c33a0324132311a6e5437110b325cf230ba2002caabf879e97018fe441d"
+      }
+    }
+  },
+  "provenance": {
+    "upstream": "runtime/UPSTREAM.json",
+    "releaseRisks": "runtime/THIRD_PARTY_RISK.json",
+    "sourceSha256": {
+      "AndroidBindingLeaseRuntime.java": "8e618fa6cd5b7bbe51f6aa3c3d5b2fbc45bb83d26e9dcc32dddf10b9cd8ae3e5",
+      "BindingLeaseBinder.java": "6ff6f91683f969f4782cd2617bec784adf22996f295e962e2e53226cc2786d02",
+      "ActiveServices.java": "0dd2b110b57cd81e65b6fabf6995edc4f6830c181b4b00a7f322ca37f69c5557",
+      "AppServiceDispatcher.java": "c2e2a80165d4816ab10abda0748f04f6dbbb1a269cba261f3c067f280e784a02",
+      "IActivityManagerProxy.java": "a31d7502061e31513ed2a04d16fd5cf84390521db55c18f75a844428b9db19e6",
+      "ServiceRecord.java": "b512bd5c84796183690b52c13ec8e7ba6181551952969361bf6a5200c50f3eed",
+      "BindingLease.java": "e5a52470e6b61830222e9c4131602f8c833bc750b67e02e0a062eea29fd79a19",
+      "BindingLeaseTest.java": "cb46378c38724d704846ba2174be39f883c9e63d252714d18ac0f15e0e755535",
+      "D3ProbeService.java": "2eaa97a46890e233e479b52b40bd84c3bbb24d5b432b320e7f97a660f23849cf"
+    }
+  },
+  "acceptance": {
+    "serviceBindingLease": "passed",
+    "frozenInputIdentity": "passed",
+    "syntheticVendingService": "passed-through-unmodified-service-with-not-signed-in-negative-result-suppressed",
+    "targetActualGmsPath": "observed-target-path-license-report-error-play-games-sign-in-required-provider-routes-observed",
+    "D1Regression": "passed-core-tests-and-installation-snapshot; foreground-fixture-UI-not-claimed-under-keyguard",
+    "D2Regression": "passed-core-tests; foreground-Unity-callback-not-rerun-under-keyguard",
+    "D3": "not-passed-business-results-incomplete"
+  },
+  "decision": {
+    "D3": "target-path-observed-business-results-incomplete",
+    "next": "D3 的 secure Keyguard 环境阻断已解除，但 license reporting 原始错误、Play Games 无账户/需登录和目标所需 Provider/GMS 业务结果仍须在可信干净可写状态上独立复核；不得将真实负结果、标题页或 synthetic 结果改写为 LICENSED、ownership、Integrity 或 D3 通过。"
+  }
+}

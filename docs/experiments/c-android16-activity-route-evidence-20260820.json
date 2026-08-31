@@ -1,0 +1,133 @@
+{
+  "schema": "gtp.experiment.c-android16-activity-route.v1",
+  "status": "ordinary-guest-passed-target-game-license-service-blocked",
+  "scope": {
+    "claim": "在 C 的 P4-C 隔离分支中，API 36 AppInstrumentation 对虚拟 PM 可解析 Activity 复用现有 startActivityAms 路由，并以稳定 EXECUTE_TRANSACTION 消息码和空 callbacks 防护兼容 Android 36 transaction；在真实 carrier 前台入口下回归普通 guest 与固定无职。",
+    "doesNotClaim": [
+      "固定无职达到可玩节点",
+      "PAIRIP 或许可证通过",
+      "Play ownership 或 Integrity 通过",
+      "C-GATE 已触发",
+      "C 已被选为最终基座",
+      "A/B 已通过 Android 16 运行验证"
+    ]
+  },
+  "candidate": {
+    "repository": "Monster-GM/sandbox",
+    "commit": "0a4d3d437bcac0775d416cc1c9c8ba66017bebe5",
+    "workingTree": "p4-c/api36-message-constants",
+    "resultKind": "P4-C bounded compatibility difference",
+    "gtpProductCodeChanged": false
+  },
+  "environment": {
+    "device": "Xiaomi uke / OS3.0.302.0.WOZCNXM",
+    "api": 36,
+    "abi": "arm64-v8a",
+    "carrierPackage": "com.hello.miheapp",
+    "carrierLinuxUid": 10392,
+    "selinux": "Enforcing",
+    "root": "KernelSU"
+  },
+  "difference": {
+    "activityRoute": "AppInstrumentation.execStartActivity routes only API36 intents resolvable by the virtual package manager through the existing BActivityManager.startActivityAms path; unresolved/external intents fall back to the platform.",
+    "transactionCompatibility": "API35+ uses stable ActivityThread.H EXECUTE_TRANSACTION=159 without hidden-field lookup; null legacy mActivityCallbacks is treated as not requiring HCallback rewriting, allowing Android36 TransactionExecutor to process mTransactionItems itself.",
+    "sourceRecordCompatibility": "API35+ passes a null legacy transaction token into the virtual ActivityStack; the existing stack already treats an unknown source record as a new-task launch.",
+    "identityCompatibility": "The previously validated AttributionSourceState.writeToParcel endpoint projection remains unchanged.",
+    "notUsed": [
+      "license response hook",
+      "SecurityException suppression",
+      "target APK modification or resigning",
+      "OsStub UID-only projection",
+      "ContextImpl hidden reflection",
+      "ActivityTaskManager singleton hidden reflection"
+    ]
+  },
+  "build": {
+    "toolchain": "Gradle 7.3.3 + Azul JDK 17",
+    "task": ":app:assembleSandBox64Release",
+    "status": "passed",
+    "unsignedApkSha256": "9ef0c03da2987dd4972a053f65b4f261ad46ee9970c3e11cac125e0c36c7f229",
+    "finalSignedApkSha256": "691ebd47a9b57158740507d1867f1d8b7b3b6f98acd7f7e43c94cf697153b7db",
+    "debugCertificateSha256": "148cfd1a2b350712d71f170d62972372bf295bf18e77de022eb9123ea9689def"
+  },
+  "launchControl": {
+    "entry": "exported carrier ShortcutActivity with pkg/userId extras",
+    "reason": "Instrumentation force-stops its target package and can trigger Android16 background-activity-start denial; final behavioral evidence therefore uses the carrier's own foreground UI path.",
+    "physicalTargetProcessStopped": true,
+    "userModulesLoaded": false,
+    "xposedEnabled": false
+  },
+  "ordinaryGuest": {
+    "status": "passed-once-clean",
+    "observations": [
+      "Projected parcel head identity 10001/io.github.community.gtp.cg1.target -> 10392/com.hello.miheapp",
+      "TARGET_READY hook=ORIGINAL count=9 provider=PROVIDER_OK",
+      "SERVICE_BOUND",
+      "SERVICE_CONNECTED"
+    ],
+    "negativeChecks": [
+      "no AndroidRuntime crash in the observed path",
+      "no AttributionSource UID mismatch",
+      "no package-does-not-belong-to-uid rejection"
+    ],
+    "limitations": [
+      "one final clean foreground launch, not the three-run declaration matrix",
+      "does not prove Xposed hook activation",
+      "API36 is outside C README Android9-15 claim"
+    ]
+  },
+  "targetGame": {
+    "basis": "target-game-observation",
+    "package": "jp.gree_ent.mushoku",
+    "versionCode": 828343,
+    "versionName": "1.0.8",
+    "baseSha256": "50f7dbb7e4c53eb056b1732596298cf4bd70f432da6f4a7d666b4e9edcd724ed",
+    "arm64SplitSha256": "51ccee61fccd3d6f1d309a74503dcde36e0f2e6e936bd2b8fec7627f1fe46b76",
+    "virtualAppId": 10002,
+    "guestPidObserved": 17876,
+    "physicalPackagePidObserved": null,
+    "observations": [
+      "UnityPlayerActivity was created in the carrier guest process",
+      "endpoint identity projected from 10002/jp.gree_ent.mushoku to 10392/com.hello.miheapp",
+      "PAIRIP performed four real attempts to connect to com.android.vending.licensing.ILicensingService",
+      "LicenseActivity was created through the virtual ActivityStack",
+      "the official Something went wrong dialog was visibly rendered in the carrier ProxyActivity",
+      "the earlier ActivityTaskManager callingPackage rejection and null-callback crash did not recur"
+    ],
+    "failure": {
+      "stage": "PAIRIP licensing service binding",
+      "error": "Could not bind with the licensing service: com.android.vending.licensing.ILicensingService",
+      "visibleResult": "Something went wrong; check that Google Play is enabled and up to date"
+    },
+    "screenshot": {
+      "path": "artifacts/c-android16-activity-route-20260820/license-service-error-final2.png",
+      "sha256": "e5c1ed8168eba37c115663c6f8df4712f6295b83097e92cbc839a07257dc8cbd"
+    },
+    "playableNode": false,
+    "blockingMeaning": "does not satisfy C-G2/C-GATE, but is not an upstream documentation-claim failure and does not independently eliminate C",
+    "protectedResultPolicy": "No target APK modification/resigning, license hook, LICENSED fabrication, ownership fabrication, or Integrity fabrication was used."
+  },
+  "rejectedAttempts": [
+    "IActivityTaskManagerProxy injection via BlackReflection returned null on API36",
+    "direct hidden reflection for ActivityTaskManager.getService/singleton was filtered",
+    "public-looking LaunchActivityItem.getActivityToken was filtered by the device runtime",
+    "mTransactionItems and legacy mActivityToken hidden-field access were filtered and removed",
+    "instrumentation prelaunch-delay experiment was only a feedback-loop probe and was reverted"
+  ],
+  "decision": {
+    "C-G1": "not-complete",
+    "C-G2": "not-passed",
+    "C-G3": "partially-supported-by-bounded-difference",
+    "C-G4": "respected-in-this-run",
+    "C-G5": "not-evaluated",
+    "C-GATE": "not-triggered",
+    "candidate": "do-not-select-c-yet",
+    "next": "The Activity routing seam is closed; the remaining target-game blocker is the real Vending ILicensingService path. Declaration matrix, real Xposed callback, repeated cold starts, GMS capability work, and release/license review remain open."
+  },
+  "sources": [
+    "API36 ordinary guest foreground run at 2026-08-20 06:24:57",
+    "API36 target-game foreground run at 2026-08-20 06:25:13-06:25:17",
+    "docs/experiments/c-android16-parcel-identity-evidence-20260820.json",
+    "Android36 ClientTransaction and Instrumentation source"
+  ]
+}

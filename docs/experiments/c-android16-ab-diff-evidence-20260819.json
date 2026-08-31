@@ -1,0 +1,98 @@
+{
+  "schema": "gtp.experiment.c-android16-ab-diff.v1",
+  "status": "provider-diff-did-not-reach-failing-seam",
+  "scope": {
+    "claim": "对照固定 A/B 源码中的 Android 15+ 兼容实现，在 C 的 P4-C 隔离分支试验 Provider/AttributionSource 参数差分，并在 Android 16/API 36 arm64 真机用普通 guest 等待型 fixture 做前后回归。",
+    "doesNotClaim": [
+      "A 或 B 已在 Android 16 运行通过",
+      "C 已完成 Android 16 支持",
+      "固定无职已在 C 中可玩",
+      "Play ownership、许可证或 Integrity 成功",
+      "Provider 参数差分已修复 source UID 错误"
+    ]
+  },
+  "candidate": {
+    "repository": "Monster-GM/sandbox",
+    "commit": "0a4d3d437bcac0775d416cc1c9c8ba66017bebe5",
+    "workingTree": "p4-c/api36-message-constants",
+    "originalEvidenceSeparated": true,
+    "gtpProductCodeChanged": false
+  },
+  "references": {
+    "A": {
+      "repository": "Lobanokivan11/NewBlackbox",
+      "commit": "2e4cb8f545ac63670c46d1f1aa1fa334ce672e32",
+      "android16Evidence": "none",
+      "documentationClaim": "release notes claim Android 15+",
+      "sourceDifferences": [
+        "ContentProviderStub/SystemProviderStub traverse AttributionSource arguments",
+        "HookManager registers IAttributionSourceProxy, IContentProviderProxy and ISettingsSystemProxy",
+        "HCallbackProxy handles T+ LaunchActivityItem and ActivityClientController"
+      ]
+    },
+    "B": {
+      "repository": "NewBlackboxProjectMametchi/NewBlackbox",
+      "commit": "0be843c0e44a6a26bd1f4c4cde6512e259e14dfc",
+      "android16Evidence": "none",
+      "documentationClaim": "release notes claim Android 15+",
+      "sourceDifferences": [
+        "same relevant Provider/AttributionSource and T+ launch compatibility family as A"
+      ]
+    }
+  },
+  "environment": {
+    "device": "Xiaomi uke / OS3.0.302.0.WOZCNXM",
+    "api": 36,
+    "abi": "arm64-v8a",
+    "adbSerial": "99d80eb1",
+    "carrierLinuxUid": 10392,
+    "selinux": "Enforcing",
+    "root": "KernelSU"
+  },
+  "feedbackLoop": {
+    "fixture": "C:/tmp/cg1-fixtures",
+    "targetPackage": "io.github.community.gtp.cg1.target",
+    "waitMs": 15000,
+    "greenRequirements": [
+      "guest MainActivity is actually created",
+      "Cg1Target TARGET_READY",
+      "Provider query result",
+      "SERVICE_CONNECTED"
+    ],
+    "harnessBoundary": "CG1_OK only proves the host control call returned; it is not guest success"
+  },
+  "baseline": {
+    "status": "red",
+    "observation": "NativeCore.init_seccomp completed, then Activity.attach/PhoneWindow called Settings.Global through ContentProviderProxy.call and failed before guest onCreate.",
+    "error": "Calling uid: 10392 doesn't match source uid: 10005",
+    "remoteStack": "ContentProviderNative.onTransact -> AttributionSource.<init> -> enforceCallingUid"
+  },
+  "attempt": {
+    "description": "Provider stubs were temporarily changed to traverse arguments and recursively rewrite AttributionSource/Bundle values while preserving system authority strings; no safe default or backend result fabrication was added.",
+    "build": "Gradle 7.3.3 app:assembleSandBox64Release with Azul JDK 17.0.18",
+    "buildStatus": "passed",
+    "signedCarrierSha256": "e406159b1e15b4c35c0d3748cb52e41c55d0a836eab1b04ccdf59aff977235fb",
+    "testSignatureCertificateSha256": "148cfd1a2b350712d71f170d62972372bf295bf18e77de022eb9123ea9689def",
+    "result": "red",
+    "error": "Calling uid: 10392 doesn't match source uid: 10005",
+    "instrumentation": "A diagnostic ProviderArgCompat marker was absent before the crash, proving this failing Settings call did not reach the dynamic Provider stub seam.",
+    "disposition": "temporary ProviderArgumentCompat helper and diagnostic logs removed; the ineffective experiment was not retained as a claimed fix"
+  },
+  "finding": {
+    "correctLayer": "Android 16 activity context AttributionSource creation/trust chain before Provider method dispatch",
+    "evidence": [
+      "ActivityThread creates activityBaseContext before Activity.attach",
+      "ContextImpl constructs AttributionSource from Process.myUid and op package",
+      "the remote provider rejects source uid 10005 during unparcel before local Provider proxy invocation",
+      "A/B source adds broader global AttributionSource/ContentProvider/Settings proxies, but these are unverified candidate patterns"
+    ],
+    "nextStep": "Instrument or adjust the activity ContextImpl/LoadedApk/ApplicationInfo/AttributionSource creation seam so the outgoing source UID matches the real carrier Binder UID 10392, then rerun the same ordinary guest loop before testing the fixed game."
+  },
+  "acceptance": {
+    "C-G1": "not-complete",
+    "C-G2": "not-triggered",
+    "C-G3": "not-accepted",
+    "C-GATE": "not-triggered",
+    "decision": "do-not-select-c-yet"
+  }
+}

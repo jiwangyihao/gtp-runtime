@@ -9,3 +9,37 @@
 *.aar binary
 *.apk binary
 *.so binary
+
+# 原始设备采集与受控上游文件保持字节/格式不变；不放宽 GTP 新代码检查。
+docs/experiments/artifacts/d3-service-binding-and-gms-20260830/instrumentation-background-launch-boundary.txt whitespace=-trailing-space,-space-before-tab,-blank-at-eof
+docs/experiments/artifacts/d3-service-binding-and-gms-20260830/target-activities.txt whitespace=-trailing-space,-space-before-tab,-blank-at-eof
+docs/experiments/artifacts/d3-service-binding-and-gms-20260830/target-logcat.txt whitespace=-trailing-space,-space-before-tab,-blank-at-eof
+docs/experiments/artifacts/d3-service-binding-and-gms-20260830/target-processes.txt whitespace=-trailing-space,-space-before-tab,-blank-at-eof
+docs/experiments/artifacts/d5-g5-final-release-identity-20260831/release-regression-activities.txt whitespace=-trailing-space,-space-before-tab,-blank-at-eof
+docs/experiments/artifacts/d5-g5-final-release-identity-20260831/release-regression-processes.txt whitespace=-trailing-space,-space-before-tab,-blank-at-eof
+docs/experiments/artifacts/p01-launch-20260814/logcat-filtered.txt whitespace=-trailing-space,-space-before-tab,-blank-at-eof
+runtime/Bcore/black-fake/src/main/java/android/os/Environment$UserEnvironment.java whitespace=-trailing-space,-space-before-tab,-blank-at-eof
+runtime/Bcore/pine-core/src/main/cpp/art/art_method.cpp whitespace=-trailing-space,-space-before-tab,-blank-at-eof
+runtime/Bcore/pine-core/src/main/cpp/trampoline/arch/x86.cpp whitespace=-trailing-space,-space-before-tab,-blank-at-eof
+runtime/Bcore/pine-xposed/src/main/apacheCommonsLang/RELEASE-NOTES.txt whitespace=-trailing-space,-space-before-tab,-blank-at-eof
+runtime/Bcore/pine-xposed/src/main/java/de/robv/android/xposed/XSharedPreferences.java whitespace=-trailing-space,-space-before-tab,-blank-at-eof
+runtime/Bcore/pine-xposed/src/main/java/de/robv/android/xposed/XposedBridge.java whitespace=-trailing-space,-space-before-tab,-blank-at-eof
+runtime/Bcore/src/main/cpp/JniHook/JniHook.cpp whitespace=-trailing-space,-space-before-tab,-blank-at-eof
+runtime/android-mirror/src/main/aidl/android/accounts/IAccountAuthenticator.aidl whitespace=-trailing-space,-space-before-tab,-blank-at-eof
+runtime/android-mirror/src/main/aidl/android/app/IServiceConnection.aidl whitespace=-trailing-space,-space-before-tab,-blank-at-eof
+runtime/android-mirror/src/main/aidl/android/app/IWallpaperManagerCallback.aidl whitespace=-trailing-space,-space-before-tab,-blank-at-eof
+runtime/android-mirror/src/main/aidl/android/content/IIntentReceiver.aidl whitespace=-trailing-space,-space-before-tab,-blank-at-eof
+runtime/android-mirror/src/main/aidl/android/content/pm/IPackageInstallObserver.aidl whitespace=-trailing-space,-space-before-tab,-blank-at-eof
+runtime/calc/copy_res.py whitespace=-trailing-space,-space-before-tab,-blank-at-eof
+runtime/calc/src/main/java/com/hello/sandbox/calc/core/AutoCalcTools.java whitespace=-trailing-space,-space-before-tab,-blank-at-eof
+runtime/common/src/main/res/anim/dialog_flow_slide_in_left.xml whitespace=-trailing-space,-space-before-tab,-blank-at-eof
+runtime/common/src/main/res/anim/dialog_flow_slide_in_right.xml whitespace=-trailing-space,-space-before-tab,-blank-at-eof
+runtime/common/src/main/res/anim/dialog_flow_slide_out_left.xml whitespace=-trailing-space,-space-before-tab,-blank-at-eof
+runtime/common/src/main/res/anim/dialog_flow_slide_out_right.xml whitespace=-trailing-space,-space-before-tab,-blank-at-eof
+runtime/common/src/main/res/anim/popup_enter_material.xml whitespace=-trailing-space,-space-before-tab,-blank-at-eof
+runtime/common/src/main/res/drawable/rect_rounded_large_tantan_orange.xml whitespace=-trailing-space,-space-before-tab,-blank-at-eof
+runtime/xpopup/src/main/java/com/lxj/xpopup/core/BubbleHorizontalAttachPopupView.java whitespace=-trailing-space,-space-before-tab,-blank-at-eof
+runtime/xpopup/src/main/java/com/lxj/xpopup/core/HorizontalAttachPopupView.java whitespace=-trailing-space,-space-before-tab,-blank-at-eof
+runtime/xpopup/src/main/kotlin/com/lxj/easyadapter/ItemDelegateManager.kt whitespace=-trailing-space,-space-before-tab,-blank-at-eof
+runtime/xpopup/src/main/kotlin/com/lxj/easyadapter/MultiItemTypeAdapter.kt whitespace=-trailing-space,-space-before-tab,-blank-at-eof
+runtime/xpopup/src/main/res/layout/_xpopup_center_impl_loading.xml whitespace=-trailing-space,-space-before-tab,-blank-at-eof

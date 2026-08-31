@@ -1,0 +1,146 @@
+{
+  "schema": "gtp.experiment.d1-android16-m0-m2.v1",
+  "status": "passed-m0-m1-m2",
+  "scope": {
+    "claim": "在 GTP 受控 GPLv3 runtime fork 上，以 Android 16/API 36、arm64-v8a 真机验证双普通 fixture 的多包安装不变量、类型化 Provider Lease，以及固定无职的 M0-M2。",
+    "doesNotClaim": [
+      "已同意目标游戏利用规约或隐私政策",
+      "条款确认后的完整游戏流程或战斗可玩性",
+      "Play ownership、LICENSED 或 Integrity 成功",
+      "D2-D5、Hook Runtime、进程内取文或中文呈现完成",
+      "Android 15 及更早版本或其他 ABI 受支持",
+      "当前 debug APK 已达到发布准入"
+    ]
+  },
+  "upstream": {
+    "repository": "https://github.com/Monster-GM/sandbox.git",
+    "revision": "0a4d3d437bcac0775d416cc1c9c8ba66017bebe5",
+    "tree": "923dd2175acee9642b71f335061273d22680e8a4",
+    "import": "runtime/ clean detached Git-object checkout",
+    "license": "GPL-3.0"
+  },
+  "environment": {
+    "device": "Xiaomi uke / OS3.0.302.0.WOZCNXM",
+    "serial": "99d80eb1",
+    "api": 36,
+    "abi": "arm64-v8a",
+    "selinux": "Enforcing",
+    "carrierPackage": "io.github.community.gtp.runtime",
+    "carrierKernelUid": 10400
+  },
+  "build": {
+    "toolchain": "Gradle 7.3.3, Azul JDK 17.0.18, compileSdk/build-tools 36.1.0, NDK 29.0.13846066",
+    "tasks": [
+      ":provider-lease-core:test",
+      ":app:assembleDebug",
+      ":d1-fixture-target:assembleDebug",
+      ":d1-fixture-peer:assembleDebug",
+      ":d1-harness:assembleDebug"
+    ],
+    "providerLeaseTests": 7,
+    "status": "passed-from-repository-sources",
+    "apk": "runtime/app/build/outputs/apk/SandBox64/debug/app-SandBox64-debug.apk",
+    "apkSha256": "955c44eeef3f6081622b19f6372d1ba37f0d88a9f447a2fe2394cd68c2f40df1",
+    "signatureSchemes": ["v2"],
+    "certificateSha256": "148cfd1a2b350712d71f170d62972372bf295bf18e77de022eb9123ea9689def",
+    "harnessApkSha256": "fd81df45c3fd6b64ab4e07acf89570c1cba79c1791a6e1fc4cbde61ebe112068"
+  },
+  "implementedContracts": [
+    "PackageInstallRequest -> PackageInstallation clean cutover",
+    "BPackageSettings/BPackage/BPackageUserState as the sole installation fact source",
+    "base/split paths, signature digest, installer attribution, full virtual UID, data/native/resource paths and Game Profile reference",
+    "persistent process generation and full-vUID process model",
+    "typed ProviderTransport.open -> ProviderLease.call -> close for system and virtual Providers",
+    "Provider generation/death/restart/old-generation rejection and IndeterminateDelivery",
+    "Android 16 registered-broadcast completion token without hidden PendingResult field reads",
+    "system Connectivity and bindService endpoint package projection",
+    "Android 16 Activity routing and 64-bit PackageManager flags compatibility"
+  ],
+  "ordinaryFixtures": {
+    "target": {
+      "package": "io.github.community.gtp.cg1.target",
+      "apk": "runtime/d1-fixture-target/build/outputs/apk/debug/d1-fixture-target-debug.apk",
+      "apkSha256": "89cbf252a119b29b93384bee64d1d8337ac9a9f772fdf5dd9719b01b4f0516a7",
+      "virtualUid": 10011,
+      "observation": "TARGET_READY hook=ORIGINAL count=2 provider=PROVIDER_OK peer=PEER_PROVIDER_OK; SERVICE_BOUND; SERVICE_CONNECTED",
+      "installer": "io.github.community.gtp.d1.harness/io.github.community.gtp.fixture.target/io.github.community.gtp.runtime"
+    },
+    "peer": {
+      "package": "io.github.community.gtp.d1.peer",
+      "apk": "runtime/d1-fixture-peer/build/outputs/apk/debug/d1-fixture-peer-debug.apk",
+      "apkSha256": "36077c7b7958fc5c228fe22bd1c56fb8e4b5daafd354985c7cfb12fbb0151e79",
+      "user0VirtualUid": 10002,
+      "user1VirtualUid": 110002,
+      "observation": "PEER_READY count=4 provider=PEER_PROVIDER_OK target=PROVIDER_OK; PEER_SERVICE_BOUND; PEER_SERVICE_CONNECTED",
+      "installer": "io.github.community.gtp.d1.harness/io.github.community.gtp.fixture.source/io.github.community.gtp.runtime"
+    },
+    "isolation": [
+      "A update preserved B",
+      "A uninstall preserved B installation, data and subsequent launch count",
+      "user 0 and user 1 records use distinct full virtual UIDs and data paths",
+      "local and cross-package Provider calls traverse the typed lease seam",
+      "no AndroidRuntime failure in the final fixture regressions"
+    ]
+  },
+  "target": {
+    "package": "jp.gree_ent.mushoku",
+    "versionCode": 828343,
+    "versionName": "1.0.8",
+    "baseSha256": "50f7dbb7e4c53eb056b1732596298cf4bd70f432da6f4a7d666b4e9edcd724ed",
+    "arm64SplitSha256": "51ccee61fccd3d6f1d309a74503dcde36e0f2e6e936bd2b8fec7627f1fe46b76",
+    "signatureSha256": "1cba3db0e2ec409155182f6ad5017eca136286e34ce04b0706eb22431229713d",
+    "installer": "com.android.vending",
+    "virtualUid": 10003,
+    "splitNames": ["config.arm64_v8a"],
+    "M0": {
+      "status": "passed",
+      "evidence": "base/split, version, signature, Vending attribution, full vUID and data/native/resource paths persisted in the installation record"
+    },
+    "M1": {
+      "status": "passed",
+      "evidence": "guest process/slot created, libunity/libil2cpp loaded, Provider/Service/GMS/Vending routes activated, process generation persisted"
+    },
+    "M2": {
+      "status": "passed",
+      "evidence": [
+        "Unity title screen rendered with TAP TO START and remained RESUMED",
+        "tap reached the real Japanese terms-of-use screen without accepting it",
+        "HOME -> Recents -> Resume preserved the terms screen and p0 PID 25932",
+        "virtual stop removed PID 25932",
+        "restart created p0 PID 28745 with target generation 61 after prior generation 56 and returned to TAP TO START"
+      ]
+    },
+    "gmsObservation": {
+      "licenseServiceConnected": true,
+      "requestSent": true,
+      "protectedResultClaimed": false,
+      "fabricatedResultUsed": false,
+      "note": "This is D1 routing evidence only; D3 retains ownership of real GMS/Provider/Service business-result acceptance."
+    }
+  },
+  "fixedFailures": [
+    "Android 16 PendingResultData hidden-field NPE for MODULE_CONFIGURATION_CHANGED",
+    "ConnectivityService getNetworkCapabilities guest-package/AppOps mismatch",
+    "WebView BIND_EXTERNAL_SERVICE callingPackage mismatch"
+  ],
+  "artifacts": [
+    {"path": "artifacts/d1-android16-m0-m2-20260825/title-screen.png", "sha256": "9c33c1f78291bd59616512f45a660fde13f4d48eb1c59d65773d0a3ed473b0ca"},
+    {"path": "artifacts/d1-android16-m0-m2-20260825/terms-after-tap.png", "sha256": "fd5b47d6ba5f44c05dd15dacaa931fe7060bf493748646a5c197a3a7193a4a62"},
+    {"path": "artifacts/d1-android16-m0-m2-20260825/recent-tasks-before-resume.png", "sha256": "7c14df828c29307b7f775dcaa14c2f413b692e97b0af6ca72dbca33ab917838d"},
+    {"path": "artifacts/d1-android16-m0-m2-20260825/terms-after-resume.png", "sha256": "fd5b47d6ba5f44c05dd15dacaa931fe7060bf493748646a5c197a3a7193a4a62"},
+    {"path": "artifacts/d1-android16-m0-m2-20260825/title-after-restart.png", "sha256": "da7b75aa2ff984bd7ef2035fbe620be653a09102cd63843ce40d7834dec8c5d5"}
+  ],
+  "provenance": {
+    "metadata": ["runtime/UPSTREAM.json", "runtime/THIRD_PARTY_RISK.json"],
+    "releaseStatus": "development baseline; release risks remain open",
+    "openReleaseRisks": ["Anti-996 elf_img.cpp/.h", "empty.jar provenance", "junit.jar provenance", "actual release SBOM"]
+  },
+  "decision": {
+    "D1": "passed",
+    "D2": "not-started",
+    "D3": "not-started",
+    "D4": "not-started",
+    "D5": "not-started",
+    "next": "Start D2 with a GTP-owned, non-Xposed-typed Hook Runtime/Engine Adapter seam; preserve D1 no-hook launch as the disabled control."
+  }
+}

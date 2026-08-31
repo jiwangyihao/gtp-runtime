@@ -1,5 +1,7 @@
 # Stage 0 身份拓扑实验结果
 
+> 本文记录旧 VirtualApp/AAR 的身份/GMS 实验结果。“blocked”只描述 0A/0B 机制和该旧基座。项目当前 Stage 0 是路线与开发难度决策包；其最新结论见 [`../initial-plan.md`](../initial-plan.md)，不得由本文推导为停止容器化。
+
 ## 状态
 
 - 执行时间：2026-08-11
@@ -97,7 +99,7 @@
 4. 不把 guest-visible virtual UID 当 Kernel Identity；
 5. 不通过 Hook `Binder.getCallingUid()`、Provider wrapper、lease 或修改 microG 身份/许可结果继续；
 6. 不在该基座上展开 BlackBox 大规模重写；
-7. 后续只能重新评估具备一致 Binder/Provider/PM 身份视图的完整容器内核、完整系统虚拟机，或官方安装配合外部 OCR/覆盖层。
+7. 后续只能重新评估具备一致 Binder/Provider/PM 身份视图的单游戏容器内核；完整系统虚拟机或其他 substrate 仅在单 guest 契约不可验证时比较，截图/OCR/覆盖层不属于产品路线。
 
 ## 与产品交付的边界
 
@@ -105,7 +107,7 @@
 - A 证据链在当前基座未完成：0A 不可执行，0B 服务连接失败且服务端 caller 身份不可判定；
 - B（容器稳定性）已出现阻断性 Provider/PM 兼容错误，未通过；
 - C（Unity/IL2CPP 翻译效果）未执行；
-- 游戏完整运行、菜单翻译和可交付状态均没有证据。
+- 游戏完整运行、进程内文本捕获、中文呈现和可交付状态均没有证据。
 
 ## 证据文件
 

@@ -1,0 +1,13 @@
+package io.github.community.gtp.hook;
+
+public enum HookRuntimeFailureCode {
+  INVALID_SESSION,
+  SESSION_NOT_ACTIVE,
+  STALE_GENERATION,
+  PACKAGE_MISMATCH,
+  BUILD_MISMATCH,
+  ARTIFACT_MISMATCH,
+  ADAPTER_FAILURE,
+  CLOSED,
+  DISABLED
+}

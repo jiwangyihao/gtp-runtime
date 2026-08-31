@@ -1,0 +1,131 @@
+{
+  "schema": "gtp.experiment.c-android15.v1",
+  "status": "not-playable-in-observed-cell",
+  "scope": {
+    "claim": "在 Android 15/API 35 Google APIs x86_64 AVD 中，通过 libndk_translation 运行 C 的 arm64 carrier 与固定无职，观察导入、guest 启动、Unity 入口和可玩节点。",
+    "doesNotClaim": [
+      "真正 arm64 Android 15 AVD 或 arm64 真机结果",
+      "C 原样提交在 Android 15 的运行结果",
+      "固定无职可玩",
+      "C 的 Android 9–15 声明整体失败",
+      "Play ownership、许可证或 Integrity 成功",
+      "C-G2 或 C-GATE 通过"
+    ],
+    "scopeDecision": "C 与当前首轮产品验收仅考虑 arm64-v8a；32 位 carrier 不属于 C 验收或 C-GATE 阻断项。"
+  },
+  "candidate": {
+    "repository": "Monster-GM/sandbox",
+    "commit": "0a4d3d437bcac0775d416cc1c9c8ba66017bebe5",
+    "workingTree": "p4-c/api36-message-constants",
+    "originalEvidenceSeparated": true,
+    "runType": "P4-C bounded compatibility difference; not original-candidate evidence",
+    "carrierSha256": "ffa0c077dbbeeee986317d11157e8a856227e3de9b814c3e18b295a32ff8b10d"
+  },
+  "environment": {
+    "avd": "gtp-c-android15-googleapis",
+    "api": 35,
+    "android": "15",
+    "fingerprint": "google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys",
+    "hostArchitecture": "x86_64",
+    "reportedAbiList": [
+      "x86_64",
+      "arm64-v8a"
+    ],
+    "nativeBridge": "libndk_translation.so",
+    "executionCell": "x86_64 AVD running arm64 guest code through native bridge",
+    "trueArm64Environment": false
+  },
+  "inputs": {
+    "targetPackage": "jp.gree_ent.mushoku",
+    "targetVersionCode": 828343,
+    "targetVersionName": "1.0.8",
+    "baseSha256": "50f7dbb7e4c53eb056b1732596298cf4bd70f432da6f4a7d666b4e9edcd724ed",
+    "arm64SplitSha256": "51ccee61fccd3d6f1d309a74503dcde36e0f2e6e936bd2b8fec7627f1fe46b76",
+    "targetModifiedOrResigned": false
+  },
+  "observations": [
+    {
+      "id": "A15-ENV-01",
+      "basis": "target-game-observation",
+      "status": "passed",
+      "observation": "Android 15/API 35 Google APIs AVD booted; x86_64 system exposed arm64-v8a through libndk_translation.so."
+    },
+    {
+      "id": "A15-HOST-01",
+      "basis": "target-game-observation",
+      "status": "passed",
+      "observation": "Fixed base and arm64 split installed together on the AVD host with the frozen SHA-256 inputs."
+    },
+    {
+      "id": "A15-CONTROL-01",
+      "basis": "source-entry",
+      "status": "passed",
+      "observation": "P4-C SandBox64 carrier launched, accepted its agreement and opened the add-application list. The fixed target appeared as クロエコ."
+    },
+    {
+      "id": "A15-TGT-IMPORT",
+      "basis": "target-game-observation",
+      "status": "passed",
+      "observation": "The fixed target was selected, confirmed and appeared in C's virtual application list. This proves the observed control-plane import only."
+    },
+    {
+      "id": "A15-TGT-PROCESS",
+      "basis": "target-game-observation",
+      "status": "partial",
+      "observation": "C reached ActivityStack for com.unity3d.player.UnityPlayerActivity, BProcessManager.initProcess for jp.gree_ent.mushoku, ProxyActivity$P0 and the p0 guest process."
+    },
+    {
+      "id": "A15-TGT-NATIVE",
+      "basis": "target-game-observation",
+      "status": "failed-in-observed-cell",
+      "observation": "After NativeCore.init, p0 repeatedly received SIGSEGV. The observed stack was libart.so art::GetMethodShorty -> libndk_translation.so ConvertVAList/DoTrampoline_JNIEnv_CallLongMethodV -> libsandbox.so _JNIEnv::CallLongMethod -> JniHook::InitJniHook. The process was killed and restarted."
+    },
+    {
+      "id": "A15-TGT-UNITY",
+      "basis": "target-game-observation",
+      "status": "not-reached",
+      "observation": "The container guest did not reach a visible Unity or interactive game node."
+    },
+    {
+      "id": "A15-HOST-BASELINE",
+      "basis": "target-game-observation",
+      "status": "partial",
+      "observation": "Direct host launch reached com.unity3d.player.UnityPlayerActivity and then com.pairip.licensecheck.LicenseActivity. This is a host baseline, not container success and not a license-success result."
+    }
+  ],
+  "evidenceLayers": {
+    "originalCandidate": "Not executed in this cell; no Android 15 original-C result is claimed.",
+    "p4cDifference": "Carrier and guest observations came from p4-c/api36-message-constants and remain separate from P1-P3 original evidence.",
+    "hostBaseline": "Direct host launch is recorded separately and cannot substitute for the C guest result."
+  },
+  "acceptance": {
+    "C2-01": {
+      "status": "not-closed",
+      "reason": "API 35 was observed only on x86_64 plus native bridge and with a P4-C carrier; this is not a matching native arm64 original-candidate cell."
+    },
+    "C2-02": {
+      "status": "not-closed",
+      "reason": "The arm64 carrier imported the target through native bridge but its guest crashed before successful Activity/Unity execution."
+    },
+    "C-G2": {
+      "status": "not-passed",
+      "reason": "The fixed target did not reach Unity or an interactive game node in the observed Android 15 cell; Android 16 remains the target C-G2 environment."
+    },
+    "C-G3": {
+      "status": "not-accepted-by-this-run",
+      "reason": "The observed crash is at the JniHook/native-bridge seam; this run neither closes the bounded difference nor proves the same failure on native arm64."
+    },
+    "decision": "c-gate-not-triggered"
+  },
+  "nextEvidence": [
+    "Do not repeat the same x86_64 native-bridge launch as proof of native arm64 behavior.",
+    "If continuing C, obtain Android 15 arm64 hardware or an arm64-capable virtualization host, or first isolate JniHook from libndk_translation with an ordinary arm64 guest fixture.",
+    "Keep Android 16 source-UID and Pine Hook work independent from this Android 15 native-bridge crash."
+  ],
+  "sources": [
+    "AVD gtp-c-android15-googleapis device properties and logcat observed on 2026-08-18",
+    "P4-C carrier app-SandBox64-release-uid.apk",
+    "fixed target base and arm64 split inputs",
+    "docs/experiments/c-g1-evidence-20260818.json for prior API 36 evidence"
+  ]
+}

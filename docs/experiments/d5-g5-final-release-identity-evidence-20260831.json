@@ -1,0 +1,163 @@
+{
+  "schema": "gtp.experiment.d5-g5-final-release-identity.v1",
+  "status": "passed-g5-closed-release-candidate-approved-g6-environment-blocked",
+  "scope": {
+    "claim": "Freeze the first public application/signing identity, build and sign GTP Runtime 0.1.0, rescan the final arm64 APK, and regress the empty-data ordinary fixture plus fixed Mushoku D2/D4 path on Android 16.",
+    "basis": [
+      "source-entry",
+      "target-game-observation"
+    ],
+    "doesNotClaim": [
+      "D3 LICENSED, account authorization, Play ownership or Integrity passed",
+      "D5-G6 second-game coexistence passed",
+      "the project accepted the target game's terms on behalf of the user",
+      "support outside Android 16/API 36 arm64-v8a",
+      "the private release key or password is stored in the repository"
+    ]
+  },
+  "decision": {
+    "applicationId": "top.jwyihao.gtp.runtime",
+    "versionCode": 1,
+    "versionName": "0.1.0",
+    "canonicalChannel": "GitHub Releases",
+    "firstPublicIdentity": true,
+    "legacyDevelopmentPackageMigrationRequired": false
+  },
+  "key": {
+    "status": "generated-and-stored-outside-repository",
+    "storeType": "PKCS12",
+    "alias": "gtp-release",
+    "keyAlgorithm": "RSA",
+    "keyBits": 4096,
+    "certificateDn": "CN=GTP Runtime Release, OU=Open Source Project, O=GTP Runtime",
+    "certificateSha256": "31148845082c2904b528e212fbc7c1c635fb12ff426f8b24740dbdf71ee65ee4",
+    "publicCertificate": "runtime/release/gtp-runtime-release-cert.pem",
+    "privateKeyInRepository": false,
+    "passwordInRepository": false,
+    "passwordStoredSeparately": true,
+    "aclRestrictedToMaintainerAccount": true
+  },
+  "build": {
+    "status": "BUILD SUCCESSFUL",
+    "actionableTasks": 622,
+    "executedTasks": 596,
+    "upToDateTasks": 26,
+    "toolchain": "Gradle 7.3.3 + Azul JDK 17.0.18 + build-tools 36.1.0 + NDK 29.0.13846066",
+    "coreTests": [
+      "provider-lease-core",
+      "hook-runtime-core",
+      "translation-core"
+    ]
+  },
+  "artifact": {
+    "path": "runtime/app/build/outputs/apk/SandBox64/release/gtp-runtime-0.1.0-arm64-v8a.apk",
+    "bytes": 12790083,
+    "sha256": "6f95c82f98642e75835a725de761403e3b7d7bdf9382577e6f40c50aac0fbdf9",
+    "memberCount": 1245,
+    "signature": {
+      "v1": false,
+      "v2": false,
+      "v3": true,
+      "v31": false,
+      "v4": false,
+      "certificateSha256": "31148845082c2904b528e212fbc7c1c635fb12ff426f8b24740dbdf71ee65ee4"
+    },
+    "contentRescan": {
+      "samePayloadAsUnsigned": true,
+      "payloadManifestEntriesMatched": 10,
+      "changedPayloadMembers": [],
+      "forbiddenMembers": []
+    }
+  },
+  "android": {
+    "device": "99d80eb1",
+    "api": 36,
+    "abi": "arm64-v8a",
+    "carrierPackage": "top.jwyihao.gtp.runtime",
+    "freshCarrierData": true,
+    "ordinaryFixture": [
+      "RUNTIME_DISABLED generation=1",
+      "TARGET_READY hook=ORIGINAL count=1 provider=PROVIDER_OK",
+      "SERVICE_BOUND",
+      "SERVICE_CONNECTED",
+      "no FATAL EXCEPTION"
+    ],
+    "targetInput": [
+      "fixed Mushoku base and arm64 split imported with mushoku-v828343-d3",
+      "frozen microG Vending/GMS SHA-256 matched before import",
+      "official Hook enabled"
+    ],
+    "targetGame": [
+      "generation=7",
+      "OBSERVER_READY",
+      "UNITY/IL2CPP build IDs verified",
+      "TEXT_HOOK_READY rules=22",
+      "ADAPTER_READY nativeProbe calls=1 exits=1 maxDepth=1 currentDepth=0",
+      "TEXT_REPLACED TAP TO START -> 点击开始",
+      "ProxyActivity$P0 topResumed with UnityPlayerActivity window",
+      "no selected AndroidRuntime fatal"
+    ]
+  },
+  "release": {
+    "D5-G1": "closed",
+    "D5-G2": "closed",
+    "D5-G3": "closed",
+    "D5-G4": "closed",
+    "D5-G5": "closed",
+    "D5-G6": "environment-blocked-no-real-second-game-input-nonblocking",
+    "approval": "approved-for-github-releases-with-d3-and-d5-g6-known-limitations"
+  },
+  "unchanged": [
+    "D3 license reporting error remains recorded",
+    "Play Games account remains empty/sign-in-required",
+    "no LICENSED/ownership/Integrity claim",
+    "D4 deterministic translation evidence remains valid"
+  ],
+  "artifacts": [
+    {
+      "path": "docs/experiments/artifacts/d5-g5-final-release-identity-20260831/aapt2-package.txt",
+      "bytes": 191,
+      "sha256": "a5af142a5e89af644a80f6f28e16ea2e979e8ccdc7a73c6ba7390d49d86f214c"
+    },
+    {
+      "path": "docs/experiments/artifacts/d5-g5-final-release-identity-20260831/apksigner-verify.txt",
+      "bytes": 564,
+      "sha256": "104aad228c6711e2849c2be4707b2140dc8bb370c5792f70a4ebe2bbcc52e8e3"
+    },
+    {
+      "path": "docs/experiments/artifacts/d5-g5-final-release-identity-20260831/build-summary.txt",
+      "bytes": 660,
+      "sha256": "9e5cc0e4c5bb0a832b17015b0e34352ff39dce34e79e484769408f1f970e0405"
+    },
+    {
+      "path": "docs/experiments/artifacts/d5-g5-final-release-identity-20260831/final-rescan.json",
+      "bytes": 1642,
+      "sha256": "6f1e21160c17744763b1cb86c98634affa34e11df24bd3a49b1184e057960e3d"
+    },
+    {
+      "path": "docs/experiments/artifacts/d5-g5-final-release-identity-20260831/release-ordinary-fixture.log",
+      "bytes": 561,
+      "sha256": "7c6206f84b44e5c403e9a62a326c5324d9ae5ea906be256e2a569d94a364c038"
+    },
+    {
+      "path": "docs/experiments/artifacts/d5-g5-final-release-identity-20260831/release-regression-activities.txt",
+      "bytes": 65609,
+      "sha256": "343526f54b03f35ad599ef552fd09a9c6fc7dffc22cd8887d6313ee11cddf964"
+    },
+    {
+      "path": "docs/experiments/artifacts/d5-g5-final-release-identity-20260831/release-regression-logcat.txt",
+      "bytes": 6978,
+      "sha256": "6ac88e78f2722157b561aca4a47b5d949246d8c51ba1174fc4c3307ee6244189"
+    },
+    {
+      "path": "docs/experiments/artifacts/d5-g5-final-release-identity-20260831/release-regression-processes.txt",
+      "bytes": 40540,
+      "sha256": "779221ab7f97233960d06416e1d6565eeadeb5d166d0deb2a6461c4b722b61a2"
+    },
+    {
+      "path": "docs/experiments/artifacts/d5-g5-final-release-identity-20260831/release-translation.png",
+      "bytes": 6511336,
+      "sha256": "1625425bf9a57c237152667d26ad05b7ae8cb696d8cfb68417813e01b12060c3"
+    }
+  ]
+}

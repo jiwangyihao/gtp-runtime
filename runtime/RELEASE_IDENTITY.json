@@ -1,0 +1,44 @@
+{
+  "schema": "gtp.release-identity.v1",
+  "applicationId": "top.jwyihao.gtp.runtime",
+  "versionCode": 1,
+  "versionName": "0.1.0",
+  "canonicalChannel": "GitHub Releases",
+  "certificate": {
+    "path": "release/gtp-runtime-release-cert.pem",
+    "sha256": "31148845082c2904b528e212fbc7c1c635fb12ff426f8b24740dbdf71ee65ee4",
+    "details": []
+  },
+  "privateKey": {
+    "repositoryContainsPrivateKey": false,
+    "repositoryContainsPassword": false,
+    "requiredAlias": "gtp-release",
+    "storagePolicy": "仓库外长期保存；私钥与口令分离；仅当前维护者账户可读。",
+    "recoveryPolicy": "至少保留两份加密离线备份，并在不接触仓库的恢复演练中确认 keystore、alias 与口令可用。遗失私钥将导致 GitHub Releases 官方 APK 无法对现有安装执行签名一致的升级。"
+  },
+  "status": "identity-frozen-final-artifact-signed-and-rescanned",
+  "artifact": {
+    "path": "app/build/outputs/apk/SandBox64/release/gtp-runtime-0.1.0-arm64-v8a.apk",
+    "size": 12790083,
+    "sha256": "6f95c82f98642e75835a725de761403e3b7d7bdf9382577e6f40c50aac0fbdf9",
+    "memberCount": 1245,
+    "signatureScheme": "v3",
+    "samePayloadAsUnsigned": true
+  },
+  "publication": {
+    "artifactQualification": "passed",
+    "canonicalRepository": "https://github.com/jiwangyihao/gtp-runtime",
+    "sourceRef": "refs/tags/v0.1.0",
+    "releaseUrl": "https://github.com/jiwangyihao/gtp-runtime/releases/tag/v0.1.0",
+    "requiredArtifacts": [
+      "gtp-runtime-0.1.0-arm64-v8a.apk",
+      "gtp-runtime-release-cert.pem",
+      "LICENSE",
+      "NOTICE",
+      "RELEASE_SBOM.spdx.json",
+      "RELEASE_ASSET_MANIFEST.json",
+      "RELEASE_IDENTITY.json",
+      "SHA256SUMS"
+    ]
+  }
+}

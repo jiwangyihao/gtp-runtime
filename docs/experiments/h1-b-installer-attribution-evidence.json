@@ -1,0 +1,39 @@
+{
+  "schema": "gtp.stage0.h1-installer-attribution.v1",
+  "recordId": "H1-B-INSTALL-20260813",
+  "stage": "stage0-mechanism-validation",
+  "source": {
+    "fileName": "gtp-b-installer-attribution-install-20260813.json",
+    "sha256": "1f0191e9855af4509b7d26e4436504c0e54b1497943a6c1382d3bfb285b5f33b",
+    "bytes": 29258,
+    "storage": "原始捕获仅保留在受控实验机；仓库保存必要脱敏字段"
+  },
+  "target": {
+    "packageName": "jp.gree_ent.mushoku",
+    "versionCode": 828343,
+    "versionName": "1.0.8",
+    "baseSha256": "50f7dbb7e4c53eb056b1732596298cf4bd70f432da6f4a7d666b4e9edcd724ed",
+    "arm64SplitSha256": "51ccee61fccd3d6f1d309a74503dcde36e0f2e6e936bd2b8fec7627f1fe46b76"
+  },
+  "treatment": {
+    "operation": "install-multiple",
+    "installerArgument": "com.android.vending",
+    "apkBytesModified": false
+  },
+  "commandResults": [
+    { "operation": "force-stop", "returnCode": 0 },
+    { "operation": "uninstall", "returnCode": 0, "result": "Success" },
+    { "operation": "install-multiple", "returnCode": 0, "result": "Success" }
+  ],
+  "observedPackageFields": {
+    "installerPackageName": "com.android.vending",
+    "initiatingPackageName": "com.android.shell",
+    "originatingPackageName": null,
+    "packageSource": 1
+  },
+  "judgment": "B 安装归因条件已建立",
+  "limitations": [
+    "该安装由 shell 会话执行，不是 Google Play 正式下载证据",
+    "不证明 Play ownership、许可证结果、PAIRIP 完成或 Play Integrity 通过"
+  ]
+}

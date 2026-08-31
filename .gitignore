@@ -16,5 +16,9 @@ local.properties
 .scratch/
 *.jks
 *.keystore
+*.p12
+*.pfx
+*.pkcs12
+.release-secrets/
 .env
 .env.*

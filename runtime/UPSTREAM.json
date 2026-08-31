@@ -1,0 +1,56 @@
+{
+  "schema": "gtp.runtime.upstream.v1",
+  "repository": "https://github.com/Monster-GM/sandbox.git",
+  "revision": "0a4d3d437bcac0775d416cc1c9c8ba66017bebe5",
+  "tree": "923dd2175acee9642b71f335061273d22680e8a4",
+  "trackedFilesAtRevision": 1625,
+  "license": "GPL-3.0",
+  "import": {
+    "path": "runtime/",
+    "source": "clean detached checkout copied from Git objects",
+    "excludedAtImport": [
+      ".git",
+      "local.properties",
+      "build outputs",
+      ".gradle",
+      ".cxx",
+      "logs",
+      "keystores and secrets"
+    ]
+  },
+  "communityBaselineChanges": [
+    "renamed the carrier package to the stable release identity top.jwyihao.gtp.runtime",
+    "limited the first release build to Android 16/API 36 and arm64-v8a",
+    "removed private signing, channel packaging, automatic-upgrade credentials, and the unused private upgrade network module",
+    "made host package references derive from SandBoxCore.getHostPkg()",
+    "added PackageInstallRequest and PackageInstallation with one persistent PM fact source for base/splits, signatures, installer attribution, full vUID, paths, and Game Profile",
+    "made process generation persistent and migrated process/package UID views to full virtual UIDs",
+    "added the GTP-owned typed Provider Lease core and Android system/virtual adapters",
+    "migrated Provider acquisition and invocation to the typed lease seam",
+    "added Android 16 Activity, PM long-flags, registered-broadcast completion, Connectivity, and external-service compatibility",
+    "added public signature extraction and read-only installed APK storage",
+    "added the substrate-neutral Hook Runtime core, generation-bound LibraryReady flow and fixed Mushoku Unity/IL2CPP adapter",
+    "added linker/IL2CPP readiness observers, read-only native and Java Hook probes, target artifact verification and lifecycle-aware initialization budget",
+    "added transaction-scoped Service BindingLease validation for bind and peek paths with sender/target generation and transport lifecycle closure",
+    "removed unused upstream empty.jar/junit.jar assets and their Java/JNI/cache initialization dead paths",
+    "replaced unknown-provenance bundled fonts with Android system Typeface families",
+    "replaced inherited commercial Web bundles with GTP-authored local static privacy, use, FAQ, and feedback pages and disabled WebView JavaScript/network loading",
+    "replaced SandHook/Pine Anti-996 elf_img implementation with a GTP-authored GPLv3 adapter over pinned ShadowHook/xDL 1.1.1 MIT symbol helpers",
+    "froze the first public release identity as top.jwyihao.gtp.runtime version 0.1.0 (versionCode 1)",
+    "established GitHub Releases as the canonical APK update channel with a repository-external stable RSA-4096 project signing identity"
+  ],
+  "verification": {
+    "evidence": [
+      "../docs/experiments/d1-android16-m0-m2-evidence-20260825.json",
+      "../docs/experiments/d2-android16-hook-runtime-evidence-20260828.json",
+      "../docs/experiments/d3-service-binding-and-gms-preflight-evidence-20260830.json",
+      "../docs/experiments/d4-android16-inprocess-translation-evidence-20260831.json",
+      "../docs/experiments/d5-release-assets-evidence-20260831.json",
+      "../docs/experiments/d5-g2-g4-asset-resolution-evidence-20260831.json",
+      "../docs/experiments/d5-g1-shadowhook-elf-replacement-evidence-20260831.json",
+      "../docs/experiments/d5-g5-signing-preflight-evidence-20260831.json",
+      "../docs/experiments/d5-g5-final-release-identity-evidence-20260831.json"
+    ],
+    "status": "D1-D2-passed-D3-partial-D4-passed-D5-G1-G5-closed-release-approved-G6-environment-blocked"
+  }
+}

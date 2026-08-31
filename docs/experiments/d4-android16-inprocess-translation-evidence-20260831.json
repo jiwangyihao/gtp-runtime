@@ -1,0 +1,140 @@
+{
+  "schema": "gtp.experiment.d4-android16-inprocess-translation.v1",
+  "status": "passed-with-release-gates-open",
+  "scope": {
+    "claim": "在 GTP 受控 GPLv3 runtime fork 上，以 Android 16/API 36、arm64-v8a 真机对固定无职版本完成 Unity/IL2CPP 进程内文本观测、确定性 Rule Pack 命中、中文呈现、递归保护、版本/制品拒绝、前台生命周期和进程代次重启回归。",
+    "doesNotClaim": [
+      "完整游戏流程或已同意利用规约",
+      "目标所需全部 Vending/GMS 业务结果",
+      "LICENSED、Play ownership、账号授权或 Integrity 通过",
+      "第二款游戏、并发 guest、其他 ABI 或 Android 版本兼容",
+      "当前 debug APK 已达到 release-approved"
+    ]
+  },
+  "environment": {
+    "device": "Xiaomi uke",
+    "serial": "99d80eb1",
+    "api": 36,
+    "abi": "arm64-v8a",
+    "carrierPackage": "io.github.community.gtp.runtime",
+    "targetPackage": "jp.gree_ent.mushoku",
+    "targetVersionCode": 828343,
+    "targetVersionName": "1.0.8",
+    "targetGameProfile": "mushoku-v828343-d3",
+    "officialHookEnabled": true,
+    "userModulesLoaded": false,
+    "sourceOfGuestDataState": "existing development installation; no user module loaded during this evidence run; not a release-clean-state qualification"
+  },
+  "implementedContracts": [
+    "fixed package/version/signature/profile/metadata and Unity/IL2CPP build ID/SHA fail-closed target selection",
+    "substrate-neutral HookRuntime lease bound to GuestSessionRef and process generation",
+    "UTF-16 exact declarative Rule Pack with unknown/conflicting text left unchanged",
+    "TMP_Text.set_text, OnEnable/Awake observation and GenerateTextMesh replacement seam",
+    "translation_depth re-entry guard around font creation, font application and original setter calls",
+    "thread-local native probe depth with calls/exits balance and maxDepth observation",
+    "font asset creation using system Noto Sans CJK SC and failure-state counters",
+    "official disable control remains separate from container launch"
+  ],
+  "coreTests": {
+    "command": "java -classpath gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain :hook-runtime-core:test :translation-core:test --rerun-tasks --no-daemon --console=plain",
+    "hookRuntime": {
+      "count": 6,
+      "failures": 0,
+      "errors": 0,
+      "coverage": [
+        "active session and both-library readiness",
+        "duplicate idempotence and stale generation rejection",
+        "build/artifact mismatch fail-closed",
+        "install identity mismatch fail-closed",
+        "disable/close lifecycle",
+        "inactive lifecycle does not consume initialization budget"
+      ],
+      "report": "docs/experiments/artifacts/d4-android16-inprocess-translation-20260831/hook-runtime-test.xml"
+    },
+    "translationRules": {
+      "count": 3,
+      "failures": 0,
+      "errors": 0,
+      "coverage": [
+        "exact and normalized deterministic match",
+        "unknown text unchanged",
+        "equal-priority conflict rejected"
+      ],
+      "report": "docs/experiments/artifacts/d4-android16-inprocess-translation-20260831/translation-rule-test.xml"
+    }
+  },
+  "realDeviceTextRun": {
+    "artifact": "docs/experiments/artifacts/d4-android16-inprocess-translation-20260831/cjk-title.png",
+    "artifactSha256": "b0070735f294618d1b3b0cc986f40874eb1bac23f78c7e8d1c49e500d492d3ae",
+    "observations": [
+      "TEXT_HOOK_READY rules=22 license=CC-BY-SA-4.0 status=installed",
+      "TEXT_OBSERVED captured TAP TO START and Now Loading... on Awake",
+      "TEXT_REPLACED rule=GenerateTextMesh:title.start source=TAP TO START target=点击开始",
+      "TEXT_HOOK_STATE status=installed calls=3 replacements=1 onEnableCalls=29 awakeCalls=11 fieldReads=55 renderSetterCalls=1 generateCalls=15 fontState=2 fontFailureStage=0 fontInitCalls=1 fontApplyCalls=1 fontFailures=0 dropped=0",
+      "native probe calls=1 exits=1 maxDepth=1 currentDepth=0",
+      "Java UnityPlayerActivity.onResume hook entered and exited with balanced counts",
+      "image probe reported GREEN_ENGLISH_REMOVED for the title ROI after the CJK font fix"
+    ],
+    "meaning": "固定标题文本已在同一 guest 的 Unity/IL2CPP 进程内被观测、规则命中并呈现为中文；这不是完整翻译或完整游戏可玩性结论。"
+  },
+  "lifecycleRegression": {
+    "artifact": "docs/experiments/artifacts/d4-android16-inprocess-translation-20260831/three-run-lifecycle.json",
+    "artifactSha256": "0d132e5af50865d1887bf7374c2f4127260320400d5f5e115ed9d306c9c4c458",
+    "rawLogs": [
+      {"path":"docs/experiments/artifacts/d4-android16-inprocess-translation-20260831/three-run-lifecycle-run-1.txt","sha256":"7126c314457b3cc63c5ccb7053b96e01e142c675f5360d36a1bc6b6d45535c3b"},
+      {"path":"docs/experiments/artifacts/d4-android16-inprocess-translation-20260831/three-run-lifecycle-run-2.txt","sha256":"8d8c4fe3b4ec5725c9ce21066ae8c84099143b1dc7d5c0d54827c982d76ee289"},
+      {"path":"docs/experiments/artifacts/d4-android16-inprocess-translation-20260831/three-run-lifecycle-run-3.txt","sha256":"8abaa57d59ab42c673f585837e7a5f5d753493969503881fb88517b732ebe5de"}
+    ],
+    "foregroundSupplement": {
+      "artifact": "docs/experiments/artifacts/d4-android16-inprocess-translation-20260831/foreground-lifecycle-v2.json",
+      "artifactSha256": "56b8e58059861d155ab4dae091da64d422943864be58ba0df8c79da7e295bdce",
+      "rawLog": "docs/experiments/artifacts/d4-android16-inprocess-translation-20260831/foreground-lifecycle-v2.log",
+      "rawLogSha256": "e5f76bb3c8deb3e8a7a9baa23756f0e337577dbf533770ae89489bfe5de0bc44"
+    },
+    "observations": [
+      "three independent cold runs reached the target UnityPlayerActivity and initial TEXT_REPLACED",
+      "each run completed five HOME -> carrier foreground -> target foreground transitions",
+      "each run stopped the old p0 and restarted with a fresh session, host PID and process generation",
+      "the archived runs recorded no ADAPTER_RUNTIME_TIMEOUT, ADAPTER_COMPLETION_FAILED, ADAPTER_REJECTED, FATAL EXCEPTION or AndroidRuntime error"
+    ],
+    "status": "passed",
+    "limitations": [
+      "The foreground-list path intentionally launches the existing target card through the carrier; it is not a claim that every card tap preserves one PID.",
+      "These runs used a module-free existing development installation; trusted clean-snapshot reconstruction was not separately established, so this is not release qualification.",
+      "The earlier background ShortcutActivity probe is retained only as an environment-boundary record because Android background activity-start timing produced false negatives."
+    ]
+  },
+  "provenance": {
+    "upstream": "runtime/UPSTREAM.json",
+    "releaseRisks": "runtime/THIRD_PARTY_RISK.json",
+    "rulePack": "runtime/app/src/main/assets/rulepacks/mushoku-chronicle.zh-cn.menu.json",
+    "rulePackLicense": "CC-BY-SA-4.0",
+    "rulePackSha256": "0d401028d1c115e109e13e0e47659eb4f4b653bf1a53ed6cab4fbfa76870eb2c",
+    "requiredBeforeRelease": [
+      "resolve or replace Anti-996 elf_img.cpp/.h declaration",
+      "resolve provenance for Bcore/src/main/assets/empty.jar",
+      "resolve provenance for Bcore/src/main/assets/junit.jar",
+      "generate release-artifact dependency/binary SBOM and license bundle",
+      "preserve applicable GPL, Apache, MIT and CC-BY-SA notices"
+    ],
+    "debugEvidenceOnly": [
+      "docs/experiments/artifacts/d4-android16-inprocess-translation-20260831/cjk-title.png",
+      "docs/experiments/artifacts/d4-android16-inprocess-translation-20260831/three-run-lifecycle.json",
+      "docs/experiments/artifacts/d4-android16-inprocess-translation-20260831/foreground-lifecycle-v2.json",
+      "docs/experiments/artifacts/d4-android16-inprocess-translation-20260831/foreground-lifecycle-v2.log"
+    ]
+  },
+  "acceptance": {
+    "H4": "passed-on-fixed-title-and-loading-text-observation",
+    "H5": "passed-on-fixed-title-rule-and-cjk-rendering",
+    "H6": "passed-on-three-cold-starts-and-five-foreground-lifecycle-transitions",
+    "H7": "passed-on-guest-loader-and-structured-hook-seam",
+    "D3": "not-passed-business-results-incomplete",
+    "D4": "passed-with-release-gates-open",
+    "D5": "not-started"
+  },
+  "decision": {
+    "D4": "passed-with-release-gates-open",
+    "next": "Start D5 stability/performance, second-game isolation and release provenance/SBOM work; do not call the debug build release-approved."
+  }
+}

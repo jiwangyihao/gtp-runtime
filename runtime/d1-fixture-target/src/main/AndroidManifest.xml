@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application
+        android:allowBackup="false"
+        android:label="C-G1 Target"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <activity android:name=".MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <provider
+            android:name=".ProbeProvider"
+            android:authorities="io.github.community.gtp.cg1.target.provider"
+            android:exported="true" />
+        <service android:name=".ProbeService" android:exported="true" />
+        <service android:name=".D3ProbeService" android:exported="true" />
+    </application>
+</manifest>

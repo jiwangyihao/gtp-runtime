@@ -1,0 +1,200 @@
+{
+  "schema": "gtp.experiment.c-android16-install-gms.v1",
+  "status": "install-entry-passed-vending-resolved-runtime-initialization-failed",
+  "scope": {
+    "claim": "On the existing API 36 P4-C carrier state, invoke candidate C's unmodified installGms(0) source entry with the host's official Google packages as the only new input, then observe virtual package registration, the target game's real Vending bind path, and the ordinary-guest regression.",
+    "basis": "source-entry",
+    "targetGameBasis": "target-game-observation",
+    "doesNotClaim": [
+      "candidate C documents complete GMS support",
+      "the host Google package set is a redistributable or self-contained GTP input",
+      "Play ownership, LICENSED, account authorization, or Integrity success",
+      "checkLicenseV2 was reached",
+      "the target game reached a playable node",
+      "C-G2 or C-GATE passed",
+      "candidate C was selected",
+      "microG was installed or mixed into this run"
+    ]
+  },
+  "candidate": {
+    "repository": "Monster-GM/sandbox",
+    "commit": "0a4d3d437bcac0775d416cc1c9c8ba66017bebe5",
+    "workingTree": "p4-c/api36-message-constants",
+    "carrierSignedApkSha256": "691ebd47a9b57158740507d1867f1d8b7b3b6f98acd7f7e43c94cf697153b7db",
+    "resultKind": "C3-02 source-entry observation on the previously documented P4-C carrier",
+    "candidateCodeChangedDuringExperiment": false,
+    "gtpProductCodeChanged": false,
+    "entry": "SandBoxCore.installGms(0) -> GmsCore.installGApps(0)",
+    "entryInvocation": "candidate GmsManagerActivity User 0 switch and its confirmation dialog"
+  },
+  "environment": {
+    "device": "Xiaomi uke / OS3.0.302.0.WOZCNXM",
+    "api": 36,
+    "abi": "arm64-v8a",
+    "adbSerial": "99d80eb1",
+    "carrierPackage": "com.hello.miheapp",
+    "carrierLinuxUid": 10392,
+    "selinux": "Enforcing",
+    "root": "KernelSU"
+  },
+  "baseline": {
+    "origin": "The existing state descended from the previously documented clean, no-candidate-user-module P4-C carrier state. Carrier data was not cleared for this experiment so that installGms was the only changed input against the already installed ordinary fixture and target game.",
+    "virtualUser": 0,
+    "packagesBefore": [
+      "io.github.community.gtp.cg1.target",
+      "jp.gree_ent.mushoku"
+    ],
+    "candidateXposedEnabled": false,
+    "candidateModules": [],
+    "googlePackagesBefore": [],
+    "microGPresent": false
+  },
+  "hostInputs": {
+    "vending": {
+      "package": "com.android.vending",
+      "versionCode": 85021100,
+      "versionName": "50.2.11-24 [0] [PR] 869835577",
+      "targetSdk": 36,
+      "apk": {
+        "name": "base.apk",
+        "sha256": "11cb6ee18ee9d386718aedbe8e9ba71d57e08b3f0d804c09a334ddcac8284914"
+      },
+      "splits": []
+    },
+    "gms": {
+      "package": "com.google.android.gms",
+      "versionCode": 263032035,
+      "versionName": "26.30.32 (260400-956658866)",
+      "targetSdk": 37,
+      "apks": [
+        {"name": "base.apk", "sha256": "ccae2f8dabec45f62edcdcc39c268d1cbe059b5cedd481910d4d938023bfe0dc"},
+        {"name": "split_AdsDynamite_installtime.apk", "sha256": "c3eb74504a669d49954270c5366b8a499364c963ebb40de1ec2d99b8f4397e43"},
+        {"name": "split_CronetDynamite_installtime.apk", "sha256": "4e73576e516d8a91e6c16c480f1c0a6b25615df077b52225e46fb9fa1cfd3e13"},
+        {"name": "split_DynamiteLoader_installtime.apk", "sha256": "e389956dce1b1db2617ef5e148b1f379ac49d83ea9247f6ae9f1518962d1c9bd"},
+        {"name": "split_DynamiteModulesA_installtime.apk", "sha256": "91a54b7140a60993eec4fbe3197105f739665bfcb290137e40c7b20b77900d41"},
+        {"name": "split_DynamiteModulesC_installtime.apk", "sha256": "4ff75c0fcfefc553a2694dd91b37a6a80494967b61217923facee967604a53bf"},
+        {"name": "split_GoogleCertificates_installtime.apk", "sha256": "3b2c3ccf4b514964e7f53a0c3e08edfe599268f68f7c97178e329acc3497fc51"},
+        {"name": "split_MapsDynamite_installtime.apk", "sha256": "4fb3a60e8dcb1b4d4ed99a63485d7cc0c0ce67487b3978a855183b0d4fc42a38"},
+        {"name": "split_MeasurementDynamite_installtime.apk", "sha256": "9a8b86c72d16fb4b486fa99a1098f87cdffcaa969d6a8670e00397e49bec1e82"},
+        {"name": "split_all_locale_splits.apk", "sha256": "3463a658384d15149fb8d5653ef043ecfd5f2ac10d7015e250c710079da11620"},
+        {"name": "split_config.xxhdpi.apk", "sha256": "7cce58f2a70cad9338e2d3724c0b8a523a27c440afa8a0833cc39dc0ca07b813"},
+        {"name": "split_config.zh.apk", "sha256": "ce6674d51d62a7ae19494e8c0ea87237f26d83cfff2b544f6706e837e1667510"},
+        {"name": "split_maps_core_dynamite_ondemand.apk", "sha256": "f571e17bba02f594a9f1b9c6197a48eeececbfa21cf469493fbb179b18180d71"}
+      ]
+    },
+    "gsf": {
+      "package": "com.google.android.gsf",
+      "versionCode": 36,
+      "versionName": "16-13928101",
+      "apkSha256": "927666b6a277af7066d092e56ca5ee18e0bd7f281b7149e4e5981eb2c1aa1868"
+    },
+    "configUpdater": {
+      "package": "com.google.android.configupdater",
+      "versionCode": 36,
+      "versionName": "16-13928101",
+      "apkSha256": "f5ecdf7aca4a9a793c2a4a4967b4d2d75d35b92e0abc974418ee25fbd8adc15b"
+    },
+    "oneTimeInitializer": {
+      "package": "com.google.android.onetimeinitializer",
+      "versionCode": 36,
+      "versionName": "16-13928101",
+      "apkSha256": "2ac44dfa7f7349ca5888e6d23ad952fa1a32db306d77541977d760850c11f7cb"
+    }
+  },
+  "installation": {
+    "uiResult": "The User 0 GMS switch changed from unchecked to checked after the candidate's install transaction.",
+    "packagesAfter": [
+      "com.google.android.onetimeinitializer",
+      "com.google.android.configupdater",
+      "com.android.vending",
+      "io.github.community.gtp.cg1.target",
+      "com.google.android.gms",
+      "com.google.android.gsf",
+      "jp.gree_ent.mushoku"
+    ],
+    "googlePackagesRegistered": [
+      "com.android.vending",
+      "com.google.android.gms",
+      "com.google.android.gsf",
+      "com.google.android.configupdater",
+      "com.google.android.onetimeinitializer"
+    ],
+    "missingHostPackagesWereSkipped": true,
+    "storageSemantics": "installPackageAsUser(packageName,userId) passed only host ApplicationInfo.sourceDir to the virtual parser with FLAG_SYSTEM. CopyExecutor did not copy APK bytes; the virtual app directory contained package.conf and lib directories. The parsed component model came from each base APK. For GMS, the reused host ApplicationInfo could still expose host splitSourceDirs and runtime logs referenced the host package paths, so this observation does not prove a self-contained virtual split installation model.",
+    "gmsHostSplitCount": 12,
+    "gmsSplitApksCopiedIntoVirtualAppDirectory": false
+  },
+  "targetGameRun": {
+    "basis": "target-game-observation",
+    "package": "jp.gree_ent.mushoku",
+    "versionCode": 828343,
+    "versionName": "1.0.8",
+    "runWindow": "2026-08-20 06:57:51-06:58:17 local device time",
+    "serviceResolution": {
+      "status": "resolved-and-process-started",
+      "observations": [
+        "LicenseClient logged: Connecting to the main licensing service",
+        "BProcessManager initialized virtual package com.android.vending with virtual appId 10003",
+        "the bind was routed to carrier ProxyService$P3",
+        "a Vending guest process began BActivityThread.handleBindApplication and enumerated Finsky providers"
+      ],
+      "meaning": "The prior missing-package condition was removed. This run reached the installed virtual Vending process; it did not remain an unresolved implicit-service bind."
+    },
+    "firstObservedControlPlaneFailure": {
+      "time": "2026-08-20 06:57:52.851",
+      "process": "com.hello.miheapp:black",
+      "error": "NullPointerException in PendingResultData.<init> while ProxyBroadcastReceiver handled com.google.android.chimera.MODULE_CONFIGURATION_CHANGED",
+      "boundary": "This is the first candidate control-plane fatal event observed in the run. The trace establishes ordering; it does not yet prove this is the sole cause of every later GMS/Vending failure."
+    },
+    "vendingFailure": {
+      "time": "2026-08-20 06:57:52.922",
+      "process": "virtual com.android.vending",
+      "stage": "Finsky Application initialization before licensing service callback",
+      "error": "Failed to load configurations for FinskyApp; downstream BPackageManager.resolveContentProvider attempted to call a null IBPackageManagerService",
+      "providerAuthorityObserved": "com.google.android.gsf.gservices",
+      "result": "Vending guest process crashed before returning the licensing binder"
+    },
+    "additionalGmsFailures": [
+      "virtual com.google.android.gms failed to make Application during service startup",
+      "virtual com.google.android.gms.persistent later terminated after a dead carrier screen-orientation service binder",
+      "GMS provider lookups such as com.google.android.gms.chimera and com.google.android.gms.phenotype did not complete"
+    ],
+    "licenseCall": {
+      "onServiceConnected": false,
+      "checkLicenseV2": false,
+      "protectedResultReceived": false,
+      "fabricatedResultUsed": false
+    },
+    "playableNode": false,
+    "visibleResultCapturedThisRun": false
+  },
+  "ordinaryGuestRegression": {
+    "runWindow": "2026-08-20 07:03:19 local device time",
+    "status": "passed-after-google-package-registration",
+    "observations": [
+      "Installed AttributionSourceState.writeToParcel projection",
+      "Projected parcel head identity 10001/io.github.community.gtp.cg1.target -> 10392/com.hello.miheapp",
+      "TARGET_READY hook=ORIGINAL count=10 provider=PROVIDER_OK",
+      "SERVICE_BOUND",
+      "SERVICE_CONNECTED"
+    ],
+    "meaning": "Registering the host Google packages did not regress the already validated ordinary Activity/Provider/Service contract in this run."
+  },
+  "decision": {
+    "C3-02": "partial-source-entry-value",
+    "C-G1": "not-complete",
+    "C-G2": "not-passed",
+    "C-GATE": "not-triggered",
+    "candidate": "do-not-select-c-yet",
+    "next": "Before evaluating a real Vending license response, isolate the API 36 virtual control-plane lifecycle: PendingResultData/ProxyBroadcastReceiver compatibility, survival and reacquisition of the virtual PM service, and the Vending/GSF/GMS Provider chain. Preserve the real backend result and keep host official packages separate from the frozen microG experiment."
+  },
+  "sources": [
+    "Candidate GmsCore.java and SandBoxCore.java at the recorded working tree",
+    "API 36 host pm path/dumpsys package and SHA-256 observations on 2026-08-20",
+    "candidate GmsManagerActivity User 0 install UI observation",
+    "candidate instrumentation package snapshot after installGms(0)",
+    "target-game foreground logcat at 2026-08-20 06:57:51-06:58:17",
+    "ordinary-guest foreground regression at 2026-08-20 07:03:19",
+    "docs/experiments/c-android16-activity-route-evidence-20260820.json"
+  ]
+}

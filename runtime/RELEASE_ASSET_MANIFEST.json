@@ -1,0 +1,228 @@
+{
+  "schema": "gtp.release-asset-manifest.v1",
+  "status": "release-candidate-approved-d5-g5-closed-g6-environment-blocked",
+  "generatedAt": "2026-08-31T01:50:00Z",
+  "source": {
+    "repository": "https://github.com/Monster-GM/sandbox.git",
+    "revision": "0a4d3d437bcac0775d416cc1c9c8ba66017bebe5",
+    "tree": "923dd2175acee9642b71f335061273d22680e8a4",
+    "runtimePath": "runtime/"
+  },
+  "build": {
+    "variant": "SandBox64Release",
+    "toolchain": "Gradle 7.3.3 + Azul JDK 17.0.18 + Android build-tools 36.1.0 + NDK 29.0.13846066",
+    "task": "clean :provider-lease-core:test :hook-runtime-core:test :translation-core:test :app:assembleSandBox64Debug :app:assembleSandBox64Release :d1-fixture-target:assembleDebug :d1-fixture-peer:assembleDebug :d1-harness:assembleDebug",
+    "status": "passed",
+    "artifact": {
+      "path": "app/build/outputs/apk/SandBox64/release/app-SandBox64-release-unsigned.apk",
+      "size": 12776256,
+      "sha256": "d333aa0da9226b80ca22aba44f6c26525dd9b6c26d832c437c5e47fc6e2bcc5f",
+      "memberCount": 1245,
+      "signed": false,
+      "signatureVerification": "unsigned source artifact paired with final signed candidate"
+    }
+  },
+  "licensePolicy": {
+    "root": "GPL-3.0-only",
+    "draftPurpose": "Final signed GitHub Releases candidate inventory; D5-G6 remains a non-blocking environment gap.",
+    "customLicenseRefs": []
+  },
+  "payload": [
+    {
+      "artifactPath": "lib/arm64-v8a/libc++_shared.so",
+      "size": 1374336,
+      "sha256": "cf65eb7efa31da1bba59962e028e94b4bd9795a44a44839f6695b667647e02bd",
+      "license": "Apache-2.0 WITH LLVM-exception",
+      "provenance": "Android NDK 29.0.13846066 libc++ runtime; license text in NDK NOTICE.toolchain",
+      "disposition": "retain-with-notice",
+      "source": "Android NDK 29.0.13846066"
+    },
+    {
+      "artifactPath": "lib/arm64-v8a/libpine.so",
+      "size": 406816,
+      "sha256": "ea97be775830100d42291ceb365031d6d34d96cd2a5f29b43dae06d40ffa034a",
+      "license": "GPL-3.0-only",
+      "provenance": "Pine native output using the GTP-authored GPLv3 ElfImg adapter and pinned MIT ShadowHook/xDL 1.1.1 for loaded-ELF symbol lookup",
+      "disposition": "retain-with-source-and-shadowhook-notice",
+      "sourceInputs": [
+        "Bcore/pine-core/src/main/cpp/utils/elf_img.cpp",
+        "Bcore/pine-core/src/main/cpp/utils/elf_img.h",
+        "com.bytedance.android:shadowhook:1.1.1"
+      ],
+      "replacementOf": "SandHook/Pine Anti-996 elf_img implementation removed from active source"
+    },
+    {
+      "artifactPath": "lib/arm64-v8a/libsandbox.so",
+      "size": 95088,
+      "sha256": "51324a61602428188395269b468977d7a64568fca68aa6847d81d2e567d1835c",
+      "license": "GPL-3.0-only",
+      "provenance": "GTP runtime native output built from the GPLv3 source tree",
+      "disposition": "retain-with-source"
+    },
+    {
+      "artifactPath": "lib/arm64-v8a/libshadowhook.so",
+      "size": 79464,
+      "sha256": "5afb272443eafb5c6ccabf4bb019e49840aa0a22698930164a8ac0fd25de684a",
+      "license": "MIT",
+      "provenance": "com.bytedance.android:shadowhook:1.1.1",
+      "disposition": "retain-with-notice",
+      "source": "https://github.com/bytedance/android-inline-hook"
+    },
+    {
+      "artifactPath": "lib/arm64-v8a/libshadowhook_nothing.so",
+      "size": 1112,
+      "sha256": "f2cc6a6f94d7361be915daafff1d25b7b3af34972e7308ac540982cfd608bd32",
+      "license": "MIT",
+      "provenance": "com.bytedance.android:shadowhook:1.1.1 companion native output",
+      "disposition": "retain-with-notice",
+      "source": "https://github.com/bytedance/android-inline-hook"
+    },
+    {
+      "artifactPath": "assets/rulepacks/mushoku-chronicle.zh-cn.menu.json",
+      "size": 2516,
+      "sha256": "0d401028d1c115e109e13e0e47659eb4f4b653bf1a53ed6cab4fbfa76870eb2c",
+      "license": "CC-BY-SA-4.0",
+      "provenance": "GTP deterministic Mushoku menu Rule Pack",
+      "disposition": "retain-with-attribution-and-share-alike-notice",
+      "sourcePath": "app/src/main/assets/rulepacks/mushoku-chronicle.zh-cn.menu.json"
+    },
+    {
+      "artifactPath": "assets/web/question/feedback.html",
+      "size": 1059,
+      "sha256": "78b56b4d1ee5e5bcd28bb03bc992d678bc717ef0bae87dff5ab2f8bdb8637a42",
+      "license": "GPL-3.0-only",
+      "provenance": "GTP community-authored local static page; no bundled scripts, fonts, or network resources",
+      "disposition": "retain-with-source",
+      "sourcePath": "app/src/main/assets/web/question/feedback.html"
+    },
+    {
+      "artifactPath": "assets/web/question/index.html",
+      "size": 1264,
+      "sha256": "d839e72d9774ae4e53d4a547880f166fe8169993387a4aae27600378b68a6a16",
+      "license": "GPL-3.0-only",
+      "provenance": "GTP community-authored local static page; no bundled scripts, fonts, or network resources",
+      "disposition": "retain-with-source",
+      "sourcePath": "app/src/main/assets/web/question/index.html"
+    },
+    {
+      "artifactPath": "assets/web/user-protocol/index.html",
+      "size": 1570,
+      "sha256": "bc25dd15fa2db6fa49d445256ac3d7e1c76cdde557885018fd4cd1bd369a8b61",
+      "license": "GPL-3.0-only",
+      "provenance": "GTP community-authored local static page; no bundled scripts, fonts, or network resources",
+      "disposition": "retain-with-source",
+      "sourcePath": "app/src/main/assets/web/user-protocol/index.html"
+    },
+    {
+      "artifactPath": "assets/web/user-protocol/protocol.html",
+      "size": 1336,
+      "sha256": "1bb025fc6e098e4a999b0279098a62fafdbd43628591bec3d9180b6b4d03cbb4",
+      "license": "GPL-3.0-only",
+      "provenance": "GTP community-authored local static page; no bundled scripts, fonts, or network resources",
+      "disposition": "retain-with-source",
+      "sourcePath": "app/src/main/assets/web/user-protocol/protocol.html"
+    }
+  ],
+  "resolvedGates": [
+    {
+      "id": "D5-G2",
+      "resolution": "Removed empty.jar and the unused Java/JNI/cache initialization chain after source reference review; core tests, arm64 debug/release builds, fixture and D4 regressions passed."
+    },
+    {
+      "id": "D5-G3",
+      "resolution": "Removed junit.jar and its unused copy/cache path after proving no executable consumer; core tests and arm64 debug/release builds passed."
+    },
+    {
+      "id": "D5-G4",
+      "resolution": "Replaced eight unknown-provenance fonts with Android system typefaces and replaced the inherited commercial Web bundle with four GTP-authored local static pages; fixture and D4 regressions passed."
+    },
+    {
+      "id": "D5-G1",
+      "resolution": "Replaced the SandHook/Pine Anti-996 ElfImg body with a GTP-authored GPLv3 thin adapter over the pinned MIT ShadowHook/xDL 1.1.1 loaded-ELF dynsym/symtab helper; core tests, arm64 debug/release builds, ordinary fixture, Pine/IL2CPP readiness and D4 TEXT_REPLACED regressions passed."
+    }
+  ],
+  "exclusions": [
+    "host Google APKs",
+    "target game APKs",
+    "keystores and signing keys",
+    "local.properties",
+    "generated build directories",
+    "private upgrade/signing tools",
+    "upstream empty.jar and junit.jar",
+    "upstream bundled fonts and commercial Web bundle"
+  ],
+  "openGates": [
+    "obtain a real second-game input for non-blocking D5 coexistence validation"
+  ],
+  "gatePlan": "RELEASE_GATE_PLAN.json",
+  "signingPreflight": {
+    "status": "closed-with-stable-project-release-key",
+    "identity": "RELEASE_IDENTITY.json",
+    "artifact": {
+      "path": "app/build/outputs/apk/SandBox64/release/gtp-runtime-0.1.0-arm64-v8a.apk",
+      "size": 12790083,
+      "sha256": "6f95c82f98642e75835a725de761403e3b7d7bdf9382577e6f40c50aac0fbdf9",
+      "memberCount": 1245,
+      "signed": true,
+      "applicationId": "top.jwyihao.gtp.runtime",
+      "versionCode": 1,
+      "versionName": "0.1.0"
+    },
+    "signature": {
+      "v1": false,
+      "v2": false,
+      "v3": true,
+      "v31": false,
+      "v4": false,
+      "signerCount": 1,
+      "certificateSha256": "31148845082c2904b528e212fbc7c1c635fb12ff426f8b24740dbdf71ee65ee4",
+      "keyAlgorithm": "RSA",
+      "keyBits": 4096
+    },
+    "contentRescan": {
+      "sameZipMembersAsUnsigned": true,
+      "changedMembers": [],
+      "forbiddenMembers": []
+    },
+    "androidRegression": {
+      "ordinaryFixture": "passed TARGET_READY/PROVIDER_OK/SERVICE_BOUND/SERVICE_CONNECTED",
+      "targetGame": "passed OBSERVER_READY/ADAPTER_READY/TEXT_REPLACED TAP TO START -> 点击开始",
+      "carrierPackage": "top.jwyihao.gtp.runtime"
+    }
+  },
+  "releaseIdentity": {
+    "applicationId": "top.jwyihao.gtp.runtime",
+    "versionCode": 1,
+    "versionName": "0.1.0",
+    "canonicalChannel": "GitHub Releases",
+    "certificateSha256": "31148845082c2904b528e212fbc7c1c635fb12ff426f8b24740dbdf71ee65ee4"
+  },
+  "finalSignedArtifact": {
+    "path": "app/build/outputs/apk/SandBox64/release/gtp-runtime-0.1.0-arm64-v8a.apk",
+    "size": 12790083,
+    "sha256": "6f95c82f98642e75835a725de761403e3b7d7bdf9382577e6f40c50aac0fbdf9",
+    "memberCount": 1245,
+    "signed": true,
+    "applicationId": "top.jwyihao.gtp.runtime",
+    "versionCode": 1,
+    "versionName": "0.1.0",
+    "signatureSchemes": {
+      "v1": false,
+      "v2": false,
+      "v3": true,
+      "v31": false,
+      "v4": false
+    },
+    "signerCount": 1,
+    "certificateSha256": "31148845082c2904b528e212fbc7c1c635fb12ff426f8b24740dbdf71ee65ee4",
+    "keyAlgorithm": "RSA",
+    "keyBits": 4096,
+    "samePayloadAsUnsigned": true,
+    "forbiddenMembers": []
+  },
+  "publication": {
+    "status": "qualified-artifact-not-yet-published",
+    "expectedTag": "v0.1.0",
+    "canonicalChannel": "GitHub Releases"
+  }
+}

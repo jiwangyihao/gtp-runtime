@@ -1,0 +1,121 @@
+{
+  "schema": "gtp.experiment.c-android16-provider-endpoint-context-h1.v1",
+  "status": "rejected-h1-system-and-virtual-attribution-mismatch",
+  "scope": {
+    "claim": "在 API 36/arm64 的 C P4-C carrier 上，以 Provider 端点上下文为唯一处理变量，尝试让 AttributionSourceState.writeToParcel 只对系统 Provider 出站投影 host package/UID，而虚拟 Provider 保持 Guest Principal；随后回归普通 fixture 与已通过 installGms(0) 登记官方 Google 包的固定无职。",
+    "basis": "source-entry",
+    "targetGameBasis": "target-game-observation",
+    "doesNotClaim": [
+      "C 固定提交原样支持 Android 16",
+      "A/B Android 16 运行支持",
+      "许可证、Play ownership 或 Integrity 成功",
+      "任何 SecurityException 被安全绕过",
+      "C-G1/C-G2/C-GATE 通过或 C 被选定"
+    ]
+  },
+  "candidate": {
+    "repository": "Monster-GM/sandbox",
+    "commit": "0a4d3d437bcac0775d416cc1c9c8ba66017bebe5",
+    "workingTree": "p4-c/api36-message-constants",
+    "carrierPackage": "com.hello.miheapp",
+    "carrierLinuxUid": 10392,
+    "candidateCodeChangedDuringExperiment": true,
+    "gtpProductCodeChanged": false,
+    "targetApkChanged": false,
+    "microGPresent": false,
+    "userModules": "not introduced by this experiment"
+  },
+  "environment": {
+    "device": "Xiaomi uke / OS3.0.302.0.WOZCNXM",
+    "api": 36,
+    "abi": "arm64-v8a",
+    "adbSerial": "99d80eb1",
+    "selinux": "Enforcing",
+    "root": "KernelSU"
+  },
+  "difference": {
+    "parcelHook": "Added a ThreadLocal virtual-provider scope; ContentProviderStub entered that scope for a matching current guest package, skipped object-level host AttributionSource mutation in that scope, and made AttributionSourceState.writeToParcel skip carrier projection while the scope was active.",
+    "intendedInvariant": "System Provider calls should serialize 10392/com.hello.miheapp; virtual Provider calls should preserve their Guest Principal and be reconciled by the virtual Provider transport.",
+    "hypothesis": "H1: ContentProviderStub host UID rewriting plus NativeCore Binder.getCallingUid remapping caused the virtual Provider reverse mismatch.",
+    "rollback": "The H1 scope and helper were reverted after the run; the retained source is the previously validated global Parcel projection and original ContentProviderStub behavior."
+  },
+  "build": {
+    "toolchain": "Gradle 7.3.3 + Azul JDK 17",
+    "task": ":app:assembleSandBox64Release",
+    "status": "passed",
+    "unsignedApkSha256": "97fde7e1666807d8d0b39e553d193449b82d43532f79fcc6ae88fa6fe857179a",
+    "signedApkSha256": "a64d7f74be9485902ae40ddb9c2cd9961d793be53034db7eb81ecd978f9ddb1d",
+    "debugCertificateSha256": "148cfd1a2b350712d71f170d62972372bf295bf18e77de022eb9123ea9689def"
+  },
+  "ordinaryGuestRegression": {
+    "status": "passed",
+    "observations": [
+      "AttributionSourceState.writeToParcel hook installed and entered",
+      "Projected parcel head identity 10001/io.github.community.gtp.cg1.target -> 10392/com.hello.miheapp",
+      "TARGET_READY hook=ORIGINAL count=11 provider=PROVIDER_OK",
+      "SERVICE_BOUND",
+      "SERVICE_CONNECTED"
+    ],
+    "negativeChecks": [
+      "No Calling uid mismatch was observed in the ordinary fixture assertion path",
+      "No AndroidRuntime failure blocked the ordinary fixture contract"
+    ],
+    "meaning": "The H1 change did not regress the already validated ordinary Activity/Provider/Service path in this run."
+  },
+  "targetGameRun": {
+    "status": "license-service-connected-control-plane-failed",
+    "package": "jp.gree_ent.mushoku",
+    "versionCode": 828343,
+    "versionName": "1.0.8",
+    "observations": [
+      "The guest loaded Unity/IL2CPP and entered the virtual Activity route.",
+      "The main LicenseClient reached Connected to the licensing service and sent a license reporting request; this is service binding only, not a protected license result.",
+      "A virtual GMS persistent process failed in Settings.Global with Calling uid: 10392 doesn't match source uid: 10004.",
+      "A virtual Vending/Google Provider path failed with Calling uid: 10003 doesn't match source uid: 10002, showing that suppressing the virtual-provider projection did not reconcile the receiving process caller identity.",
+      "Vending later crashed in IPackageManagerProxy.GetPackageInfo.hook while parsing the long flags value 4362076352 with Integer.parseInt.",
+      "ActivityTaskManager logged package=com.android.vending does not belong to uid=10392 and later package=jp.gree_ent.mushoku does not belong to uid=10392.",
+      "The Vending process and carrier proxy service processes were subsequently killed/restarted; no playable node was reached."
+    ],
+    "license": {
+      "onServiceConnected": true,
+      "checkLicenseV2": "not-observed in the retained run output",
+      "protectedResultReceived": false,
+      "fabricatedResultUsed": false
+    },
+    "failures": [
+      {
+        "stage": "system Provider Settings call",
+        "error": "Calling uid: 10392 doesn't match source uid: 10004",
+        "classification": "runtime identity mismatch"
+      },
+      {
+        "stage": "virtual Provider ContentProviderNative.onTransact",
+        "error": "Calling uid: 10003 doesn't match source uid: 10002",
+        "classification": "runtime identity mismatch"
+      },
+      {
+        "stage": "virtual Vending PackageManager query",
+        "error": "NumberFormatException: For input string: 4362076352",
+        "classification": "candidate source-entry compatibility defect; independently observable from H1 run"
+      }
+    ],
+    "playableNode": false,
+    "blockingMeaning": "This is a failed P4-C target-game observation, not an upstream documentation-claim failure and not a license result."
+  },
+  "decision": {
+    "H1": "rejected",
+    "reason": "The system-side mismatch remained, while the virtual-side mismatch changed to 10003 versus 10002; a local Provider scope cannot reconcile shared carrier Binder identity with per-process callingBUid/Guest Principal state.",
+    "C-G1": "not-complete",
+    "C-G2": "not-passed",
+    "C-GATE": "not-triggered",
+    "candidate": "do-not-select-c-yet",
+    "next": "Keep the validated global Parcel projection and Activity route; treat per-process caller identity/Provider transport and 64-bit PackageManager flags as separate seams. Do not expand hidden reflection or fabricate backend results."
+  },
+  "sources": [
+    "API36/arm64 H1 carrier build and foreground runs on adb 99d80eb1",
+    "artifact://2192",
+    "C:/tmp/Monster-sandbox/Bcore/src/main/java/com/hello/sandbox/fake/service/AttributionSourceParcelHook.java after rollback",
+    "C:/tmp/Monster-sandbox/Bcore/src/main/java/com/hello/sandbox/fake/service/context/providers/ContentProviderStub.java after rollback",
+    "docs/experiments/c-android16-install-gms-evidence-20260820.json"
+  ]
+}
