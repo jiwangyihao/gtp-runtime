@@ -39,6 +39,7 @@ import com.hello.sandbox.fake.service.IStorageStatsManagerProxy;
 import com.hello.sandbox.fake.service.ISystemUpdateProxy;
 import com.hello.sandbox.fake.service.ITelephonyManagerProxy;
 import com.hello.sandbox.fake.service.ITelephonyRegistryProxy;
+import com.hello.sandbox.fake.service.IUiModeManagerProxy;
 import com.hello.sandbox.fake.service.IUserManagerProxy;
 import com.hello.sandbox.fake.service.IVibratorServiceProxy;
 import com.hello.sandbox.fake.service.IVpnManagerProxy;
@@ -80,6 +81,9 @@ public class HookManager {
       addInjector(new ContentServiceStub());
       addInjector(new IWindowManagerProxy());
       addInjector(new IUserManagerProxy());
+      if (android.os.Build.VERSION.SDK_INT >= 37 && SandBoxCore.get().isBlackProcess()) {
+        addInjector(new IUiModeManagerProxy());
+      }
       addInjector(new RestrictionsManagerStub());
       addInjector(new IMediaSessionManagerProxy());
       addInjector(new ILocationManagerProxy());

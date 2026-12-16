@@ -1,0 +1,25 @@
+无职转生 简体中文样板翻译包 — 来源与权利说明
+==============================================
+
+1. 翻译规则、语料与译文字效
+License: CC-BY-SA-4.0
+The deterministic Japanese-to-Simplified-Chinese menu mappings are maintained
+by the GTP community. Preserve attribution and the share-alike license notice.
+License reference: https://creativecommons.org/licenses/by-sa/4.0/
+
+上述署名与许可沿用 GTP Runtime NOTICE 的 Translation rule pack 条目。
+本包的社区原创译文与译文字效修改由 GTP community 维护，使用时须署名、
+保留许可并按相同方式共享；代码工具另按项目 GPL-3.0 许可，不属于本 ZIP。
+
+2. 原始游戏图像与文字
+来源：jp.gree_ent.mushoku（无职转生：回响编年史）的原始 APK、游戏公开资源缓存
+及其公告/帮助网页。每张网页图的原 URL 和原图 SHA-256 见 web-images/manifest.json；
+Unity 图片的地址或 Sprite/Texture 选择器见 unity-images/manifest.json。
+本包所用图像是保留原始美术并局部改字的派生作品，原始游戏图像与文字的权利
+仍属于其各自权利人。项目代码许可证及社区译文的 CC-BY-SA-4.0 不授予这些原始
+材料的再分发权，也不表示官方认可。发布范围由维护者结合原始材料权利判断。
+
+3. 字体
+包中不含字体文件，只含固定栅格化译文。离线制作使用维护者提供的本地参考字体；
+字体身份、摘要与用途记录随样板源目录的 config/image-artwork/ 和渲染参数保存。
+参考字体文件在仓库外，不因本包的许可证获得复制或再分发授权。

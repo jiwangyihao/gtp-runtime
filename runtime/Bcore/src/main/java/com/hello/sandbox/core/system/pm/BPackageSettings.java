@@ -20,11 +20,12 @@ import com.hello.sandbox.utils.FileUtils;
 /** Created by Milk on 4/21/21. * ∧＿∧ (`･ω･∥ 丶　つ０ しーＪ 此处无Bug */
 public class BPackageSettings implements Parcelable {
   private static final int PARCEL_MAGIC = 0x47545049;
-  private static final int PARCEL_VERSION = 2;
+  private static final int PARCEL_VERSION = 3;
   public BPackage pkg;
   public int appId;
   public InstallOption installOption;
   public Map<Integer, BPackageUserState> userState = new HashMap<>();
+  private Map<Integer, String> installationOrigins = new HashMap<>();
   static final BPackageUserState DEFAULT_USER_STATE = new BPackageUserState();
 
   public BPackageSettings() {}
@@ -64,6 +65,7 @@ public class BPackageSettings implements Parcelable {
   public void setOfficialHookEnabled(boolean enabled, int userId) {
     modifyUserState(userId).officialHookEnabled = enabled;
   }
+
   public void recordInstallation(PackageInstallRequest request, int userId) {
     BPackageUserState state = modifyUserState(userId);
     state.installed = true;
@@ -74,16 +76,26 @@ public class BPackageSettings implements Parcelable {
     state.originatingPackageName = request.originatingPackageName;
     state.installingPackageName = request.installingPackageName;
     state.dataDir = BEnvironment.getDataDir(pkg.packageName, userId).getAbsolutePath();
-    state.nativeLibraryDir = BEnvironment.getAppLibDir(pkg.packageName).getAbsolutePath();
+    state.nativeLibraryDir = resolveNativeLibraryDir();
     state.resourcePath = pkg.baseCodePath;
     state.gameProfileRef = request.gameProfileRef;
+    installationOrigins.put(userId, request.installationOrigin);
   }
   public void refreshCodePaths() {
     for (BPackageUserState state : userState.values()) {
       if (!state.installed) continue;
       state.resourcePath = pkg.baseCodePath;
-      state.nativeLibraryDir = BEnvironment.getAppLibDir(pkg.packageName).getAbsolutePath();
+      state.nativeLibraryDir = resolveNativeLibraryDir();
     }
+  }
+
+  private String resolveNativeLibraryDir() {
+    String systemNativeLibraryDir =
+        pkg.applicationInfo == null ? null : pkg.applicationInfo.nativeLibraryDir;
+    if (installOption.isFlag(InstallOption.FLAG_SYSTEM) && systemNativeLibraryDir != null) {
+      return systemNativeLibraryDir;
+    }
+    return BEnvironment.getAppLibDir(pkg.packageName).getAbsolutePath();
   }
 
   public PackageInstallation getInstallation(int userId) {
@@ -114,10 +126,11 @@ public class BPackageSettings implements Parcelable {
     installation.gameProfileRef = state.gameProfileRef;
     installation.installFlags = installOption.flags;
     installation.officialHookEnabled = state.officialHookEnabled;
+    installation.installationOrigin = installationOrigins.get(userId);
     return installation;
   }
 
-  private static String sha256(byte[] value) {
+  static String sha256(byte[] value) {
     try {
       byte[] digest = MessageDigest.getInstance("SHA-256").digest(value);
       StringBuilder result = new StringBuilder(digest.length * 2);
@@ -132,6 +145,7 @@ public class BPackageSettings implements Parcelable {
 
   public void removeUser(int userId) {
     userState.remove(userId);
+    installationOrigins.remove(userId);
   }
 
   public BPackageUserState readUserState(int userId) {
@@ -206,6 +220,11 @@ public class BPackageSettings implements Parcelable {
       dest.writeInt(entry.getKey());
       dest.writeByte(entry.getValue().officialHookEnabled ? (byte) 1 : (byte) 0);
     }
+    dest.writeInt(this.installationOrigins.size());
+    for (Map.Entry<Integer, String> entry : this.installationOrigins.entrySet()) {
+      dest.writeInt(entry.getKey());
+      dest.writeString(entry.getValue());
+    }
   }
 
   protected BPackageSettings(Parcel in) {
@@ -231,6 +250,12 @@ public class BPackageSettings implements Parcelable {
         boolean enabled = in.readByte() != 0;
         BPackageUserState state = this.userState.get(userId);
         if (state != null) state.officialHookEnabled = enabled;
+      }
+    }
+    if (version >= 3) {
+      int originSize = in.readInt();
+      for (int i = 0; i < originSize; i++) {
+        installationOrigins.put(in.readInt(), in.readString());
       }
     }
   }

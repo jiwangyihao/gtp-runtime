@@ -24,9 +24,6 @@ import java.util.Enumeration;
 
 // Pine changed: Rename to ModuleClassLoader
 public class ModuleClassLoader extends PathClassLoader {
-  public ModuleClassLoader(String dexPath, ClassLoader parent) {
-    super(dexPath, parent);
-  }
 
   public ModuleClassLoader(String dexPath, String librarySearchPath, ClassLoader parent) {
     super(dexPath, librarySearchPath, parent);

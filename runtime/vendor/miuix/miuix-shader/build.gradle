@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: Apache-2.0
+// GTP Android build entry; upstream source is fixed at 39c40f99844227b853f0049a0933b1f3ae6c00ba.
+plugins {
+    id 'com.android.kotlin.multiplatform.library'
+    id 'org.jetbrains.kotlin.multiplatform'
+    id 'org.jetbrains.kotlin.plugin.compose'
+}
+apply from: '../android-library.gradle'

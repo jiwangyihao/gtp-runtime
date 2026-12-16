@@ -56,7 +56,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import me.weishu.reflection.Reflection;
+import org.lsposed.hiddenapibypass.HiddenApiBypass;
 import top.canyie.pine.PineConfig;
 import top.niunaijun.blackreflection.BlackReflection;
 
@@ -117,7 +117,9 @@ public class SandBoxCore extends ClientConfiguration {
       throw new IllegalArgumentException("ClientConfiguration is null!");
     }
     BlackReflection.DEBUG = BuildConfig.DEBUG;
-    Reflection.unseal(context);
+    if (!HiddenApiBypass.addHiddenApiExemptions("")) {
+      throw new IllegalStateException("Unable to initialize Android framework reflection");
+    }
     sContext = context;
     mClientConfiguration = clientConfiguration;
 

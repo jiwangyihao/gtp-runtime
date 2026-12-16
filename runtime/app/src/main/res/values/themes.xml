@@ -1,50 +1,19 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
-  <!-- Base application theme. -->
-  <style name="Theme.BlackBox" parent="Theme.MaterialComponents.Light.NoActionBar">
-    <!-- Primary brand color. -->
-    <item name="colorPrimary">@color/primary</item>
-    <item name="colorPrimaryVariant">@color/primary_dark</item>
-    <item name="colorOnPrimary">@color/white</item>
-    <!-- Secondary brand color. -->
-    <item name="colorSecondary">@color/primary_light</item>
-    <item name="colorSecondaryVariant">@color/primary</item>
-    <item name="colorOnSecondary">@color/white</item>
-    <!-- Status bar color. -->
-    <item name="android:statusBarColor" tools:targetApi="l">?attr/colorPrimaryVariant</item>
-    <!-- Customize your theme here. -->
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
 
-    <item name="actionMenuTextColor">@color/primary_text</item>
+    <style name="Theme.Installer" parent="android:Theme.Material.Light.NoActionBar" />
 
-    <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
-  </style>
+    <style name="Theme.Installer.Translucent" parent="Theme.Installer">
+        <item name="android:windowIsTranslucent">true</item>
+        <!--沉浸状态栏和导航栏-->
+        <item name="android:windowBackground">@android:color/transparent</item>
+    </style>
 
-  <style name="ToolBarColorStyle" parent="ThemeOverlay.AppCompat.ActionBar">
-    <item name="actionMenuTextColor">@color/white</item>
-    <item name="colorControlNormal">@color/white</item>
-
-    <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
-  </style>
-
-  <style name="WelcomeTheme" parent="Theme.AppCompat.Light.NoActionBar">
-    <item name="android:windowBackground">@drawable/splash</item>
-  </style>
-
-  <style name="Theme.SandBox" parent="Theme.AppCompat.Light.NoActionBar">
-    <!-- Primary brand color. -->
-    <item name="colorPrimary">@color/primary</item>
-    <item name="colorPrimaryVariant">@color/primary_dark</item>
-    <item name="colorOnPrimary">@color/white</item>
-    <!-- Secondary brand color. -->
-    <item name="colorSecondary">@color/primary_light</item>
-    <item name="colorSecondaryVariant">@color/primary</item>
-    <item name="colorOnSecondary">@color/white</item>
-    <!-- Status bar color. -->
-    <item name="android:statusBarColor" tools:targetApi="l">?attr/colorPrimaryVariant</item>
-    <!-- Customize your theme here. -->
-
-    <item name="actionMenuTextColor">@color/primary_text</item>
-
-    <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
-  </style>
+    <style name="Theme.Installer.Translucent.AppCompat" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+    </style>
 
 </resources>

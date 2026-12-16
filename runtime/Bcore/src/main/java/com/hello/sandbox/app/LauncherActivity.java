@@ -42,6 +42,7 @@ public class LauncherActivity extends Activity {
     String packageName = intent.getStringExtra(KEY_PKG);
     int userId = intent.getIntExtra(KEY_USER_ID, 0);
 
+    VirtualContainerBootstrap.ensureStarted(this);
     PackageInfo packageInfo =
         SandBoxCore.getBPackageManager().getPackageInfo(packageName, 0, userId);
     if (packageInfo == null) {

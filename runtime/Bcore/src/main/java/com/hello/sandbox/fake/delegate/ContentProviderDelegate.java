@@ -64,9 +64,11 @@ public class ContentProviderDelegate {
       if (authorities.length == 0 || authorities[0].isEmpty()) continue;
 
       IInterface iInterface = BRActivityThreadProviderClientRecordJB.get(value).mProvider();
-      if (iInterface == null || iInterface instanceof Proxy) continue;
-      BRActivityThreadProviderClientRecordJB.get(value)
-          ._set_mProvider(wrap(authorities[0], iInterface));
+      if (iInterface == null) continue;
+      IInterface wrapped = iInterface instanceof Proxy ? iInterface : wrap(authorities[0], iInterface);
+      BRActivityThreadProviderClientRecordJB.get(value)._set_mProvider(wrapped);
+      // installProvider may return the retained holder rather than the incoming wrapper.
+      BRContentProviderHolderOreo.get(holder)._set_provider(wrapped);
     }
     clearSettingProvider();
   }

@@ -54,5 +54,12 @@ public class IWindowSessionProxy extends BinderInvocationStub {
   }
 
   @ProxyMethod("addToDisplayAsUser")
-  public static class AddToDisplayAsUser extends AddToDisplay {}
+  public static class AddToDisplayAsUser extends AddToDisplay {
+    @Override
+    protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+      // Android 16 IWindowSession.userId identifies the carrier's real display user.
+      args[4] = SandBoxCore.getHostUserId();
+      return super.hook(who, method, args);
+    }
+  }
 }

@@ -15,6 +15,7 @@ public class InstalledModule implements Parcelable {
   public String desc;
   public String main;
   public boolean enable;
+  public java.util.List<String> scope = new java.util.ArrayList<>();
 
   public InstalledModule() {}
 
@@ -40,6 +41,7 @@ public class InstalledModule implements Parcelable {
     dest.writeString(this.desc);
     dest.writeString(this.main);
     dest.writeByte(this.enable ? (byte) 1 : (byte) 0);
+    dest.writeStringList(scope);
   }
 
   protected InstalledModule(Parcel in) {
@@ -48,6 +50,8 @@ public class InstalledModule implements Parcelable {
     this.desc = in.readString();
     this.main = in.readString();
     this.enable = in.readByte() != 0;
+    scope = in.createStringArrayList();
+    if (scope == null) scope = new java.util.ArrayList<>();
   }
 
   public static final Creator<InstalledModule> CREATOR =

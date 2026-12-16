@@ -3,6 +3,7 @@ plugins {
 }
 
 android {
+    namespace 'com.hello.sandbox'
     compileSdkVersion rootProject.ext.compileSdkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
     ndkVersion "29.0.13846066"
@@ -10,8 +11,6 @@ android {
     defaultConfig {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
 
         consumerProguardFiles "consumer-rules.pro"
         ndk {
@@ -19,7 +18,7 @@ android {
         }
         externalNativeBuild {
             cmake {
-                arguments "-DANDROID_STL=c++_shared"
+                arguments "-DANDROID_STL=c++_static"
             }
         }
     }
@@ -35,10 +34,11 @@ android {
     }
     buildFeatures {
         prefab true
+        aidl true
+        buildConfig true
     }
-    packagingOptions {
-        exclude '**/libshadowhook.so'
-        exclude '**/libshadowhook_nothing.so'
+    packaging {
+        jniLibs.excludes += ['**/libshadowhook.so', '**/libshadowhook_nothing.so']
     }
     flavorDimensions "abi"
     productFlavors {
@@ -54,31 +54,70 @@ android {
             path file('./src/main/cpp/CMakeLists.txt')
         }
     }
-    dexOptions {
-        preDexLibraries false
-        maxProcessCount 8
-        javaMaxHeapSize "4g"
-    }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
     }
-    aaptOptions {
-        cruncherEnabled = false
-        useNewCruncher = false
+    sourceSets {
+        main {
+            assets.srcDirs += "$buildDir/generated/pineXposedAssets"
+        }
     }
     testOptions {
         unitTests.returnDefaultValues = true
     }
-    lintOptions {
-        checkReleaseBuilds false
-        abortOnError false
-        warningsAsErrors false
-        disable "UnusedResources", 'RestrictedApi'
-        textOutput "stdout"
-        textReport false
-        check 'NewApi', 'InlinedApi'
+}
+
+def pineXposedGeneratedAssetsDir = file("$buildDir/generated/pineXposedAssets")
+tasks.register("packagePineXposedDex") {
+    dependsOn(":Bcore:pine-xposed:bundleLibRuntimeToJarV8Release", ":Bcore:pine-xposed-res:bundleLibRuntimeToJarV8Release")
+    def xposedJar = project(":Bcore:pine-xposed").file("build/intermediates/runtime_library_classes_jar/v8Release/bundleLibRuntimeToJarV8Release/classes.jar")
+    def xposedResJar = project(":Bcore:pine-xposed-res").file("build/intermediates/runtime_library_classes_jar/v8Release/bundleLibRuntimeToJarV8Release/classes.jar")
+    def outDex = new File(pineXposedGeneratedAssetsDir, "bcore/pine-xposed.dex")
+    inputs.files(xposedJar, xposedResJar)
+    outputs.file(outDex)
+    def sdkDirProvider = androidComponents.sdkComponents.sdkDirectory
+    def buildToolsVer = rootProject.ext.buildToolsVersion
+    def compileSdkVer = rootProject.ext.compileSdkVersion
+    doLast {
+        def sdkDir = sdkDirProvider.get().asFile
+        def d8Bin = new File(sdkDir, "build-tools/${buildToolsVer}/d8")
+        if (!d8Bin.isFile()) {
+            d8Bin = new File(sdkDir, "build-tools/${buildToolsVer}/d8.bat")
+        }
+        if (!d8Bin.isFile()) {
+            throw new GradleException("d8 not found under ${sdkDir}/build-tools/${buildToolsVer}")
+        }
+        def androidJar = new File(sdkDir, "platforms/android-${compileSdkVer}/android.jar")
+        def tmpDir = new File(temporaryDir, "dex-out")
+        tmpDir.deleteDir()
+        tmpDir.mkdirs()
+        outDex.parentFile.mkdirs()
+        def cmd = [
+            d8Bin.absolutePath,
+            "--release",
+            "--min-api", "26",
+            "--lib", androidJar.absolutePath,
+            "--output", tmpDir.absolutePath,
+            xposedJar.absolutePath,
+            xposedResJar.absolutePath
+        ]
+        def proc = new ProcessBuilder(cmd).redirectErrorStream(true).start()
+        def output = proc.inputStream.getText("UTF-8")
+        int code = proc.waitFor()
+        if (code != 0) {
+            throw new GradleException("d8 failed (exit=${code}):\n${output}")
+        }
+        def classesDex = new File(tmpDir, "classes.dex")
+        if (!classesDex.isFile()) {
+            throw new GradleException("d8 did not produce classes.dex in ${tmpDir}")
+        }
+        classesDex.withInputStream { input -> outDex.withOutputStream { out -> input.transferTo(out) } }
     }
+}
+
+tasks.named("preBuild") {
+    dependsOn("packagePineXposedDex")
 }
 
 
@@ -93,17 +132,19 @@ dependencies {
     implementation fileTree(dir: "libs", include: ["*.jar", "*.aar"])
     implementation 'androidx.appcompat:appcompat:1.2.0'
 
-    implementation 'me.weishu:free_reflection:3.0.1'
+    implementation 'org.lsposed.hiddenapibypass:hiddenapibypass:6.1'
     implementation "com.github.CodingGay.BlackReflection:core:$rootProject.ext.blackReflection"
     implementation project(':Bcore:black-fake')
     implementation project(':Bcore:black-hook')
     implementation project(':android-mirror')
+    compileOnly project(path: ':hidden-api', configuration: 'binderSessionStub')
 
     implementation project(':Bcore:pine-core')
-    implementation project(':Bcore:pine-xposed')
-    implementation project(':Bcore:pine-xposed-res')
+    compileOnly project(':Bcore:pine-xposed')
     implementation project(':provider-lease-core')
+    implementation project(':gtp-engine')
     implementation project(':hook-runtime-core')
     implementation 'com.bytedance.android:shadowhook:1.1.1'
     implementation project(':translation-core')
+    implementation project(':community-core')
 }

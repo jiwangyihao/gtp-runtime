@@ -10,12 +10,6 @@
 #include <Hook/VMClassLoaderHook.h>
 #include <Hook/UnixFileSystemHook.h>
 #include <Hook/RuntimeHook.h>
-#include <Hook/GtpHookRuntime.h>
-#include <Hook/GtpIl2CppInspector.h>
-#include <Hook/GtpElfBuildId.h>
-#include <Hook/GtpIl2CppProbe.h>
-#include <Hook/GtpIl2CppInitObserver.h>
-#include <Hook/GtpIl2CppTextHook.h>
 #include "Utils/HexDump.h"
 
 struct {
@@ -94,83 +88,6 @@ void addIORule(JNIEnv *env, jclass clazz, jstring target_path,
 void enableIO(JNIEnv *env, jclass clazz) {
     IO::init(env);
     nativeHook(env);
-}
-
-jint installHookRuntimeObserver(JNIEnv *, jclass) {
-    return gtp_hook_runtime::install();
-}
-
-jobjectArray drainHookRuntimeEvents(JNIEnv *env, jclass) {
-    return gtp_hook_runtime::drain(env);
-}
-
-void resetHookRuntimeObserver(JNIEnv *, jclass) {
-    gtp_hook_runtime::reset();
-}
-
-jstring inspectIl2CppAdapter(JNIEnv *env, jclass, jstring library_path, jstring image_name,
-                            jstring namespace_name, jstring class_name, jstring method_name,
-                            jint parameter_count) {
-    return gtp_il2cpp::inspect(env, library_path, image_name, namespace_name, class_name,
-                              method_name, parameter_count);
-}
-
-jstring readElfBuildId(JNIEnv *env, jclass, jstring library_path) {
-    return gtp_elf::read_build_id(env, library_path);
-}
-void captureIl2CppAdapter(JNIEnv *env, jclass, jstring library_path) {
-    const char *path = env->GetStringUTFChars(library_path, nullptr);
-    gtp_il2cpp_probe::activate_loaded(path);
-    gtp_il2cpp::capture_after_init(path);
-    env->ReleaseStringUTFChars(library_path, path);
-}
-
-
-jstring readIl2CppProbeState(JNIEnv *env, jclass) {
-    return gtp_il2cpp_probe::state(env);
-}
-
-void uninstallIl2CppProbe(JNIEnv *, jclass) {
-    gtp_il2cpp_probe::uninstall();
-}
-
-jstring installIl2CppInitObserver(JNIEnv *env, jclass, jstring library_path) {
-    return gtp_il2cpp_init::prepare(env, library_path);
-}
-
-jboolean isIl2CppInitialized(JNIEnv *, jclass) {
-    return static_cast<jboolean>(gtp_il2cpp_init::ready());
-}
-jstring readIl2CppInitState(JNIEnv *env, jclass) {
-    return gtp_il2cpp_init::state(env);
-}
-
-void uninstallIl2CppInitObserver(JNIEnv *, jclass) {
-    gtp_il2cpp_init::uninstall();
-}
-void configureIl2CppTextRules(JNIEnv *env, jclass, jobjectArray sources,
-                              jobjectArray targets, jobjectArray ids) {
-    gtp_il2cpp_text::configure(env, sources, targets, ids);
-}
-
-jstring installIl2CppTextHook(JNIEnv *env, jclass, jstring library_path,
-                              jstring image_name, jstring namespace_name,
-                              jstring class_name, jstring method_name,
-                              jint parameter_count) {
-    return gtp_il2cpp_text::install(env, library_path, image_name, namespace_name,
-                                    class_name, method_name, parameter_count);
-}
-
-jobjectArray drainIl2CppTextEvents(JNIEnv *env, jclass) {
-    return gtp_il2cpp_text::drain(env);
-}
-
-jstring readIl2CppTextHookState(JNIEnv *env, jclass) {
-    return gtp_il2cpp_text::state(env);
-}
-
-void uninstallIl2CppTextHook(JNIEnv *, jclass) {
-    gtp_il2cpp_text::uninstall();
 }
 
 #define SECMAGIC 0xdeadbeef
@@ -310,23 +227,6 @@ static JNINativeMethod gMethods[] = {
         {"enableIO",   "()V",                                     (void *) enableIO},
         {"init",       "(I)V",                                    (void *) init},
         {"init_seccomp", "()V",                                   (void *) init_seccomp},
-        {"installHookRuntimeObserver", "()I",                      (void *) installHookRuntimeObserver},
-        {"drainHookRuntimeEvents", "()[Ljava/lang/String;",        (void *) drainHookRuntimeEvents},
-        {"resetHookRuntimeObserver", "()V",                        (void *) resetHookRuntimeObserver},
-        {"inspectIl2CppAdapter", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)Ljava/lang/String;", (void *) inspectIl2CppAdapter},
-        {"readElfBuildId", "(Ljava/lang/String;)Ljava/lang/String;", (void *) readElfBuildId},
-        {"captureIl2CppAdapter", "(Ljava/lang/String;)V",           (void *) captureIl2CppAdapter},
-        {"readIl2CppProbeState", "()Ljava/lang/String;",            (void *) readIl2CppProbeState},
-        {"uninstallIl2CppProbe", "()V",                             (void *) uninstallIl2CppProbe},
-        {"installIl2CppInitObserver", "(Ljava/lang/String;)Ljava/lang/String;", (void *) installIl2CppInitObserver},
-        {"isIl2CppInitialized", "()Z",                              (void *) isIl2CppInitialized},
-        {"readIl2CppInitState", "()Ljava/lang/String;",             (void *) readIl2CppInitState},
-        {"uninstallIl2CppInitObserver", "()V",                      (void *) uninstallIl2CppInitObserver},
-        {"configureIl2CppTextRules", "([Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;)V", (void *) configureIl2CppTextRules},
-        {"installIl2CppTextHook", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)Ljava/lang/String;", (void *) installIl2CppTextHook},
-        {"drainIl2CppTextEvents", "()[Ljava/lang/String;",          (void *) drainIl2CppTextEvents},
-        {"readIl2CppTextHookState", "()Ljava/lang/String;",         (void *) readIl2CppTextHookState},
-        {"uninstallIl2CppTextHook", "()V",                          (void *) uninstallIl2CppTextHook},
 };
 
 int registerNativeMethods(JNIEnv *env, const char *className,

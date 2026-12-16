@@ -72,6 +72,16 @@ public class INotificationManagerProxy extends BinderInvocationStub {
     }
   }
 
+  @ProxyMethod("cancelAllNotifications")
+  public static class CancelAllNotifications extends MethodHook {
+
+    @Override
+    protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+      BNotificationManager.get().cancelAllNotifications();
+      return null;
+    }
+  }
+
   @ProxyMethod("cancelNotificationWithTag")
   public static class CancelNotificationWithTag extends MethodHook {
 

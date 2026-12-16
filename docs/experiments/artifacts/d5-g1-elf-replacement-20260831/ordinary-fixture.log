@@ -1,5 +1,0 @@
---------- beginning of main
-08-31 07:29:23.477 31408 31408 I GtpHookRuntime: event=RUNTIME_DISABLED package=io.github.community.gtp.cg1.target generation=404
-08-31 07:29:23.543 31408 31408 I Cg1Target: TARGET_READY hook=ORIGINAL count=5 provider=PROVIDER_OK peer=none uid=10004 appUid=10004 installer=com.android.shell/null/null
-08-31 07:29:23.585 31408 31408 I Cg1Target: SERVICE_BOUND
-08-31 07:29:23.619 31408 31408 I Cg1Target: SERVICE_CONNECTED component=ComponentInfo{io.github.community.gtp.cg1.target/io.github.community.gtp.cg1.target.ProbeService}

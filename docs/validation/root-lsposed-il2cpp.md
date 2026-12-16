@@ -2,7 +2,7 @@
 
 ## 状态
 
-**H0/H1 历史 Root + LSPosed 机制已通过；D2 的产品 Hook Runtime 已在受控 guest 中完成 M3/H2/H3/H7。** 历史脱敏证据见 [`../experiments/root-lsposed-h0-h1-evidence.json`](../experiments/root-lsposed-h0-h1-evidence.json)，D2 产品证据见 [`../experiments/d2-android16-hook-runtime-evidence-20260828.json`](../experiments/d2-android16-hook-runtime-evidence-20260828.json)。
+**H0/H1 历史 Root + LSPosed 机制已通过；D2 的产品 Hook Runtime 已在受控 guest 中完成 M3/H2/H3/H7。** 历史脱敏证据见 [`../experiments/root-lsposed-h0-h1-evidence.json`](https://github.com/jiwangyihao/gtp-runtime/blob/v0.1.0/docs/experiments/root-lsposed-h0-h1-evidence.json)，D2 产品证据见 [`../experiments/d2-android16-hook-runtime-evidence-20260828.json`](https://github.com/jiwangyihao/gtp-runtime/blob/v0.1.0/docs/experiments/d2-android16-hook-runtime-evidence-20260828.json)。
 
 - Android 16 / API 36、arm64-v8a、KernelSU root、SELinux Enforcing；
 - LSPosed `v2.0.3 (7716)` 的活动配置只把探针作用于 `jp.gree_ent.mushoku`；

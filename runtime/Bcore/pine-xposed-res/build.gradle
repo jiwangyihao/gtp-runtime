@@ -2,17 +2,15 @@ apply plugin: 'com.android.library'
 apply from: '../../app/abi.gradle'
 
 android {
+    namespace 'top.canyie.dreamland'
     compileSdkVersion rootProject.ext.compileSdkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
 
     defaultConfig {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        consumerProguardFiles 'consumer-rules.pro'
 
 //        externalNativeBuild {
 //            cmake {
@@ -38,8 +36,9 @@ android {
 //        }
 //    }
 
-    buildFeatures {
-        // prefab true
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
     }
 }
 

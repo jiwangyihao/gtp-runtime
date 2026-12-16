@@ -28,6 +28,14 @@ public class IClipboardManagerProxy extends BinderInvocationStub {
     if (argIndex != -1) {
       args[argIndex] = SandBoxCore.getHostPkg();
     }
+    // IClipboard's first int is userId; a following int is deviceId and must be preserved.
+    // The OS owns the clipboard in the carrier's real Android user.
+    if (args != null) for (int i = 0; i < args.length; i++) {
+      if (args[i] instanceof Integer) {
+        args[i] = SandBoxCore.getHostUserId();
+        break;
+      }
+    }
     return super.invoke(proxy, method, args);
   }
 

@@ -6,4 +6,9 @@
         android:targetPackage="top.jwyihao.gtp.runtime"
         android:functionalTest="true"
         android:handleProfiling="false" />
+    <instrumentation
+        android:name=".CommunityInstrumentation"
+        android:targetPackage="top.jwyihao.gtp.runtime"
+        android:functionalTest="true"
+        android:handleProfiling="false" />
 </manifest>

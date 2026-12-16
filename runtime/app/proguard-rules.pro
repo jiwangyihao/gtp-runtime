@@ -119,3 +119,17 @@
 # coolpad
 -keep class com.coolpad.deviceidsupport.** { *; }
 # oaid end
+
+# Optional MonetCompat legacy dialog classes are not used by the Compose host.
+-dontwarn com.afollestad.materialdialogs.**
+
+# Commons Compress optional codecs are excluded by the STORE/DEFLATE-only archive policy.
+-dontwarn com.github.luben.zstd.**
+-dontwarn org.brotli.dec.**
+-dontwarn org.objectweb.asm.**
+-dontwarn org.tukaani.xz.**
+-dontwarn com.google.android.material.color.DynamicColors
+
+# Dual-mode Xposed entry, activation probe, provider, receiver, and standalone native engine.
+-keep class io.github.community.gtp.xposed.** { *; }
+-dontwarn de.robv.android.xposed.**

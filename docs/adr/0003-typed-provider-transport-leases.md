@@ -51,7 +51,7 @@ D1 已实现 `GuestSessionRef`、进程/Provider generation、类型化 target�
 
 synthetic 正向结果最多证明：指定 Guest Principal 经绑定的 lease generation、真实 Kernel endpoint 和指定 Provider 完成了 request/return 闭环。错误 kind、错误 UID/PID、跨 guest capability、旧 generation、Binder death、Provider restart、递归串线或迟到 reply 必须在业务 handler 前结构化拒绝。该模块不生成、改写或推导 `LICENSED`、Play ownership、账号授权、Integrity verdict 或任何后端业务结果；真实成功、失败和不确定性一律原样保留。
 
-此决策现已在 D1 产品代码中实现；它不回填 P4-C 或上游原样能力，也不自动证明真实 GMS、许可证、Play ownership、账号授权或 Integrity 结果。D1 实证见 [`../experiments/d1-android16-m0-m2-evidence-20260825.json`](../experiments/d1-android16-m0-m2-evidence-20260825.json)。
+此决策现已在 D1 产品代码中实现；它不回填 P4-C 或上游原样能力，也不自动证明真实 GMS、许可证、Play ownership、账号授权或 Integrity 结果。D1 实证见 [`../experiments/d1-android16-m0-m2-evidence-20260825.json`](https://github.com/jiwangyihao/gtp-runtime/blob/v0.1.0/docs/experiments/d1-android16-m0-m2-evidence-20260825.json)。
 
 2026-08-30 的 D3 为 bound/peek Service 建立了同一 session/process-generation 语义的 sibling `BindingLease`：发送方 guest、实际 Kernel UID/PID、发送方与目标 generation、连接 token 和 delegate Binder 在一条记录中绑定，每次 transaction 在业务 Binder 前校验，并在 unbind、Service/进程/transport 死亡时撤销。7 个 BindingLease 测试与冻结 microG Vending synthetic `checkLicenseV2` 服务端分派通过。解锁后真实无职前台路径又到达 Vending license reporting 和 Play Games sign-in-required，并返回 Unity；原始结果仍是许可报告错误与空账户，目标所需业务结果未闭合。这扩展了 transport 身份证据，但不能由 synthetic、路由可达或标题页替代 D3 业务通过。
 

@@ -2,6 +2,7 @@ package com.hello.sandbox.entity.pm;
 
 import android.os.Parcel;
 import android.os.Parcelable;
+import io.github.community.gtp.runtime.TargetInstallationInfo;
 import java.util.ArrayList;
 
 /** Persisted installation facts for one (virtualUserId, packageName) record. */
@@ -24,8 +25,14 @@ public final class PackageInstallation implements Parcelable {
   public String gameProfileRef;
   public int installFlags;
   public boolean officialHookEnabled;
+  public String installationOrigin;
 
   public PackageInstallation() {}
+
+  public TargetInstallationInfo toTranslationTarget(String processName) {
+    return new TargetInstallationInfo(userId, packageName, processName, versionCode, versionName,
+        signatureSha256, baseCodePath, splitCodePaths, nativeLibraryDir);
+  }
 
   private PackageInstallation(Parcel in) {
     userId = in.readInt();
@@ -46,6 +53,7 @@ public final class PackageInstallation implements Parcelable {
     gameProfileRef = in.readString();
     installFlags = in.readInt();
     if (in.dataAvail() > 0) officialHookEnabled = in.readByte() != 0;
+    if (in.dataAvail() > 0) installationOrigin = in.readString();
   }
 
   @Override
@@ -68,6 +76,7 @@ public final class PackageInstallation implements Parcelable {
     dest.writeString(gameProfileRef);
     dest.writeInt(installFlags);
     dest.writeByte(officialHookEnabled ? (byte) 1 : (byte) 0);
+    dest.writeString(installationOrigin);
   }
 
   @Override

@@ -5,6 +5,7 @@ android {
     compileSdkVersion rootProject.ext.compileSdkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
     ndkVersion "29.0.13846066"
+    buildFeatures { aidl true }
 
     defaultConfig {
         applicationId "io.github.community.gtp.cg1.target"

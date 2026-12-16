@@ -1,6 +1,0 @@
-GTP Runtime 0.1.0 final identity build
-Command: clean :provider-lease-core:test :hook-runtime-core:test :translation-core:test :app:assembleSandBox64Debug :app:assembleSandBox64Release :d1-fixture-target:assembleDebug :d1-fixture-peer:assembleDebug :d1-harness:assembleDebug
-Toolchain: Gradle 7.3.3; Azul JDK 17.0.18; Android build-tools 36.1.0; NDK 29.0.13846066
-Result: BUILD SUCCESSFUL in 7m 23s
-Tasks: 622 actionable; 596 executed; 26 up-to-date
-Warnings retained: legacy AGP/R8 reports API 36 beyond its supported compiler/desugaring level; NDK 29 metadata maximum platform API 35; riscv64 metadata ignored. Supported release ABI remains arm64-v8a.

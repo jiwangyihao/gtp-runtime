@@ -1,0 +1,180 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package com.rosan.installer.ui.gtp
+
+import android.content.Context
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.rosan.installer.domain.settings.repository.AppSettingsRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+class GtpHostViewModel(context: Context, settings: AppSettingsRepository) : ViewModel() {
+    private val repository = GtpHostRepository(context.applicationContext)
+    private val configuration = GtpHostConfiguration(context.applicationContext, repository, settings)
+    private val mutableState = MutableStateFlow(GtpHostState())
+    val state: StateFlow<GtpHostState> = mutableState.asStateFlow()
+    private val mutex = Mutex()
+    private var bootstrapChecked = false
+
+    init { refresh() }
+
+    private fun command(message: String? = null, requireConsent: Boolean = true, action: suspend () -> Unit) {
+        viewModelScope.launch {
+            mutex.withLock {
+                mutableState.update { it.copy(busy = true, error = null, message = null) }
+                try {
+                    withContext(Dispatchers.IO) {
+                        if (requireConsent) repository.requireConsent()
+                        action()
+                        refreshSnapshot()
+                    }
+                    mutableState.update { it.copy(message = message) }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    // A rejected command does not erase the last usable snapshot. Source errors may
+                    // have persisted new error metadata, so refresh while retaining the command failure.
+                    try { withContext(Dispatchers.IO) { refreshSnapshot() } }
+                    catch (cancelled: CancellationException) { throw cancelled }
+                    catch (refreshFailure: Exception) { failure.addSuppressed(refreshFailure) }
+                    mutableState.update { it.copy(loading = false, error = errorText(failure)) }
+                } finally {
+                    mutableState.update { it.copy(busy = false, deviceAppsLoading = false) }
+                }
+            }
+        }
+    }
+
+    private fun refreshSnapshot() {
+        if (!repository.consentAccepted()) {
+            mutableState.update { it.copy(loading = false, consentAccepted = false, runtimeMode = repository.runtimeMode()) }
+            return
+        }
+        val snapshot = repository.snapshot()
+        mutableState.update { previous ->
+            snapshot.copy(busy = previous.busy, deviceApps = previous.deviceApps,
+                deviceAppsLoaded = previous.deviceAppsLoaded, deviceAppsLoading = previous.deviceAppsLoading,
+                restorePreview = previous.restorePreview, artifactImportPreview = previous.artifactImportPreview,
+                error = previous.error, message = previous.message)
+        }
+    }
+
+    private fun bootstrapVirtualModeIfNeeded() {
+        if (repository.consentAccepted() && repository.runtimeMode() == GtpRuntimeMode.VIRTUAL_CONTAINER && !bootstrapChecked) {
+            repository.bootstrap()
+            bootstrapChecked = true
+        }
+    }
+    fun refresh() = command(requireConsent = false) {
+        configuration.migrateDisplayPreferences()
+        bootstrapVirtualModeIfNeeded()
+    }
+    fun clearNotice() { mutableState.update { it.copy(error = null, message = null) } }
+    fun acceptConsent() = command(requireConsent = false) {
+        repository.acceptConsent()
+        bootstrapVirtualModeIfNeeded()
+    }
+    fun selectUser(userId: Int) = command { repository.selectUser(userId) }
+    fun setRuntimeMode(mode: GtpRuntimeMode) = command {
+        repository.setRuntimeMode(mode)
+        bootstrapVirtualModeIfNeeded()
+    }
+    fun syncXposedConfig() = command("已同步 Xposed 配置与翻译包读取授权") { repository.syncXposedConfig() }
+    fun registerDirectGame(packageName: String) = command { repository.registerDirectGame(packageName) }
+    fun setDirectEnabled(packageName: String, enabled: Boolean) = command("直连模式翻译开关已保存并同步，重启目标游戏后生效") {
+        repository.setDirectEnabled(packageName, enabled)
+    }
+    fun selectDirectTranslationPacks(packageName: String, keys: List<String>) {
+        val ordered = keys.toList()
+        command("直连模式翻译包已保存并同步，重启目标游戏后生效") {
+            repository.selectDirectTranslationPacks(packageName, ordered)
+        }
+    }
+    fun launchDirectGame(packageName: String) = command("已同步 Xposed 配置并启动原版游戏") {
+        repository.launchDirectGame(packageName)
+    }
+    fun createUser() = command("已创建独立虚拟空间") { repository.createUser() }
+    fun loadDeviceApps() = command {
+        mutableState.update { it.copy(deviceAppsLoading = true, deviceAppsLoaded = false) }
+        val apps = repository.deviceApps()
+        mutableState.update { it.copy(deviceApps = apps, deviceAppsLoaded = true, deviceAppsLoading = false) }
+    }
+    fun importDeviceApp(packageName: String, userId: Int) = command("已导入到空间 $userId，保留 base/split 与安装来源") {
+        repository.importDeviceApp(packageName, userId)
+    }
+    fun importGameFiles(uris: List<Uri>, userId: Int) {
+        val selected = uris.toList()
+        command("APK 已导入到空间 $userId") { repository.importGameFiles(selected, userId) }
+    }
+    fun launchGame(userId: Int, packageName: String) = command("启动请求已提交；运行画面、翻译和账号结果分别验证") {
+        repository.launchGame(userId, packageName)
+    }
+    fun stopGame(userId: Int, packageName: String) = command("游戏已停止，安装与存档保留") { repository.stopGame(userId, packageName) }
+    fun uninstallGame(userId: Int, packageName: String) = command("已从空间 $userId 卸载，不影响其他空间或平台服务") {
+        repository.uninstallGame(userId, packageName)
+    }
+    fun setOfficialTranslation(userId: Int, packageName: String, enabled: Boolean) = command("翻译开关已保存，下次启动生效") {
+        repository.setOfficialTranslation(userId, packageName, enabled)
+    }
+    fun selectTranslationPacks(userId: Int, packageName: String, keys: List<String>) {
+        val ordered = keys.toList()
+        command("翻译包选择与顺序已保存，下次启动生效") { repository.selectTranslationPacks(userId, packageName, ordered) }
+    }
+    fun setModulesEnabled(enabled: Boolean) = command("模块总开关已保存，下次游戏启动生效") { repository.setModulesEnabled(enabled) }
+    fun setModuleEnabled(packageName: String, enabled: Boolean) = command("模块开关已保存，下次游戏启动生效") {
+        repository.setModuleEnabled(packageName, enabled)
+    }
+    fun setModuleScope(packageName: String, keys: List<String>) {
+        val selected = keys.toList()
+        command("模块作用域已确认，下次游戏启动生效") { repository.setModuleScope(packageName, selected) }
+    }
+    fun addSource(url: String) = command("已添加来源；手动刷新后浏览制品") { repository.packs.addSource(url) }
+    fun supplySourceUrl(id: String, url: String) = command("地址已补填，来源仍停用；启用和刷新须手动操作") {
+        repository.packs.supplySourceUrl(id, url)
+    }
+    fun refreshSource(id: String) = command("来源缓存已刷新，已安装 pin 不变") { repository.packs.refreshSource(id) }
+    fun setSourceEnabled(id: String, enabled: Boolean) = command { repository.packs.setSourceEnabled(id, enabled) }
+    fun removeSource(id: String) = command("来源已移除，已安装制品保留") { repository.packs.removeSource(id) }
+    fun previewArtifactImport(uri: Uri) = command {
+        mutableState.update { it.copy(artifactImportPreview = null) }
+        val preview = repository.previewArtifactImport(uri)
+        mutableState.update { it.copy(artifactImportPreview = preview) }
+    }
+    fun confirmArtifactImport() = command("制品已导入；翻译包需在游戏页选择，可执行模块不会自动启用") {
+        repository.confirmArtifactImport()
+        mutableState.update { it.copy(artifactImportPreview = null) }
+    }
+    fun dismissArtifactImport() {
+        repository.dismissArtifactImport()
+        mutableState.update { it.copy(artifactImportPreview = null) }
+    }
+    fun installArtifact(key: String) = command("已安装固定版本与摘要；翻译包需在游戏页选择，模块默认禁用") { repository.installArtifact(key) }
+    fun removeArtifact(key: String) = command("制品已移除") { repository.removeArtifact(key) }
+    fun exportConfiguration(uri: Uri) = command("v2 配置已导出；不含账号、签名材料、APK、翻译包文件或游戏存档") { configuration.export(uri) }
+    fun previewConfiguration(uri: Uri) = command {
+        val preview = configuration.preview(uri)
+        mutableState.update { it.copy(restorePreview = preview) }
+    }
+    fun confirmRestore() = command("配置已恢复；模块仍需重新确认作用域并显式启用") {
+        val preview = checkNotNull(state.value.restorePreview) { "没有待确认的恢复预览" }
+        configuration.restore(preview.content)
+        mutableState.update { it.copy(restorePreview = null) }
+    }
+    fun dismissRestore() { mutableState.update { it.copy(restorePreview = null) } }
+    fun exportDiagnostics(uri: Uri) = command("诊断已导出，不含来源凭据或账号数据") { configuration.exportDiagnostics(uri, repository.snapshot()) }
+
+    private fun errorText(failure: Exception): String = buildString {
+        append(failure.javaClass.simpleName).append("：").append(failure.message ?: "操作失败")
+        val cause = failure.cause
+        if (cause != null && cause.message != failure.message) append("\n").append(cause.javaClass.simpleName).append("：").append(cause.message.orEmpty())
+    }.replace(Regex("https?://[^\\s]+"), "[来源地址已隐藏]")
+}

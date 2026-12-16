@@ -9,6 +9,7 @@ import java.util.Map;
 public class XposedConfig implements Parcelable {
   public boolean enable;
   public Map<String, Boolean> moduleState = new HashMap<>();
+  public Map<String, java.util.List<String>> moduleScopes = new HashMap<>();
 
   @Override
   public int describeContents() {
@@ -23,6 +24,12 @@ public class XposedConfig implements Parcelable {
       dest.writeString(entry.getKey());
       dest.writeValue(entry.getValue());
     }
+    dest.writeInt(1);
+    dest.writeInt(moduleScopes.size());
+    for (Map.Entry<String, java.util.List<String>> entry : moduleScopes.entrySet()) {
+      dest.writeString(entry.getKey());
+      dest.writeStringList(entry.getValue());
+    }
   }
 
   public XposedConfig() {}
@@ -35,6 +42,19 @@ public class XposedConfig implements Parcelable {
       String key = in.readString();
       Boolean value = (Boolean) in.readValue(Boolean.class.getClassLoader());
       this.moduleState.put(key, value);
+    }
+    // Legacy enabled flags survive; an absent scope section injects nowhere.
+    if (in.dataAvail() > 0) {
+      if (in.readInt() != 1) throw new IllegalArgumentException("Unknown Xposed scope version");
+      int count = in.readInt();
+      if (count < 0 || count > 10000) throw new IllegalArgumentException("Invalid scope count");
+      for (int i = 0; i < count; i++) {
+        String key = in.readString();
+        java.util.ArrayList<String> scopes = in.createStringArrayList();
+        if (scopes == null) throw new IllegalArgumentException("Missing scope list");
+        for (String scope : scopes) io.github.community.gtp.community.CommunityProtocol.scope(scope);
+        moduleScopes.put(key, scopes);
+      }
     }
   }
 

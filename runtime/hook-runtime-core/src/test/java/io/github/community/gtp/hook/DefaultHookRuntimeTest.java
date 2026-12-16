@@ -9,6 +9,8 @@ import java.util.List;
 import static org.junit.Assert.*;
 
 public class DefaultHookRuntimeTest {
+  private static final String PACKAGE_NAME = "org.example.fixture";
+  private static final String ENGINE_ID = "unity-il2cpp-tmp";
   private static final String UNITY_BUILD = "unity-build";
   private static final String IL2CPP_BUILD = "il2cpp-build";
   private static final String UNITY_SHA = "unity-sha";
@@ -37,15 +39,17 @@ public class DefaultHookRuntimeTest {
   private final DefaultHookRuntime runtime = new DefaultHookRuntime(sessions, factory);
 
   private EngineAdapterSpec spec() {
-    return new EngineAdapterSpec("jp.gree_ent.mushoku", 828343, "1.0.8", "mushoku-v828343-d3", "sig", "metadata", UNITY_BUILD, UNITY_SHA, IL2CPP_BUILD, IL2CPP_SHA);
+    return new EngineAdapterSpec(PACKAGE_NAME, 101, "fixture-release", ENGINE_ID,
+        "sig", "metadata", UNITY_BUILD, UNITY_SHA, IL2CPP_BUILD, IL2CPP_SHA);
   }
 
   private EngineTargetIdentity target() {
-    return new EngineTargetIdentity("jp.gree_ent.mushoku", 828343, "1.0.8", java.util.Collections.singletonList("sig"), "mushoku-v828343-d3", "metadata");
+    return new EngineTargetIdentity(PACKAGE_NAME, 101, "fixture-release",
+        java.util.Collections.singletonList("sig"), ENGINE_ID, "metadata");
   }
 
   private GuestSessionRef openSession(long generation) {
-    return sessions.startWithGeneration(0, "jp.gree_ent.mushoku", "jp.gree_ent.mushoku", generation).value();
+    return sessions.startWithGeneration(0, PACKAGE_NAME, PACKAGE_NAME, generation).value();
   }
 
   private LibraryReady ready(GuestSessionRef session, LibraryKind kind, long sequence) {
@@ -87,10 +91,61 @@ public class DefaultHookRuntimeTest {
 
   @Test public void mismatchedInstallIdentityFailsClosed() {
     GuestSessionRef session = openSession(1);
-    EngineTargetIdentity wrong = new EngineTargetIdentity("jp.gree_ent.mushoku", 828344, "1.0.9", java.util.Collections.singletonList("sig"), "mushoku@1.0.8", "metadata");
+    EngineTargetIdentity wrong = new EngineTargetIdentity(PACKAGE_NAME, 102, "next-release",
+        java.util.Collections.singletonList("sig"), ENGINE_ID, "metadata");
     HookRuntimeResult result = runtime.open(session, wrong, spec());
     assertEquals(HookRuntimeStatus.REJECTED, result.status());
     assertEquals(HookRuntimeFailureCode.PACKAGE_MISMATCH, result.failure().code());
+  }
+
+
+  @Test public void snapshotRejectsWrongSignerAndMetadataBeforeCreatingAdapter() {
+    EngineAdapterSpec official = spec();
+    GuestSessionRef session = openSession(1);
+    for (EngineTargetIdentity wrong : new EngineTargetIdentity[] {
+        officialTarget(official, "wrong", official.metadataSha256()),
+        officialTarget(official, official.signatureSha256(), "wrong"),
+        officialTarget(official, official.signatureSha256(),
+            "previous-metadata")}) {
+      HookRuntimeResult result = runtime.open(session, wrong, official);
+      assertEquals(HookRuntimeStatus.REJECTED, result.status());
+      assertEquals(HookRuntimeFailureCode.PACKAGE_MISMATCH, result.failure().code());
+      assertNull(result.lease());
+    }
+    assertTrue(factory.created.isEmpty());
+  }
+
+  @Test public void snapshotRejectsEachLibraryDigestAndBuildIndependently() {
+    EngineAdapterSpec official = spec();
+    long generation = 1;
+    for (LibraryKind kind : LibraryKind.values()) {
+      for (boolean wrongBuild : new boolean[] {false, true}) {
+        GuestSessionRef session = openSession(generation++);
+        HookRuntimeLease lease = runtime.open(session, officialTarget(official,
+            official.signatureSha256(), official.metadataSha256()), official).lease();
+        HookRuntimeResult rejected = lease.onLibraryReady(officialLibrary(session, kind,
+            wrongBuild ? "wrong" : official.buildId(kind),
+            wrongBuild ? official.sha256(kind) : "wrong"));
+        assertEquals(HookRuntimeStatus.REJECTED, rejected.status());
+        assertEquals(wrongBuild ? HookRuntimeFailureCode.BUILD_MISMATCH
+            : HookRuntimeFailureCode.ARTIFACT_MISMATCH, rejected.failure().code());
+        assertEquals(0, factory.created.get(factory.created.size() - 1).ready);
+        lease.close();
+      }
+    }
+  }
+
+  private static EngineTargetIdentity officialTarget(
+      EngineAdapterSpec spec, String signature, String metadata) {
+    return new EngineTargetIdentity(spec.packageName(), spec.versionCode(), spec.versionName(),
+        java.util.Collections.singletonList(signature), spec.gameProfileRef(), metadata);
+  }
+
+  private static LibraryReady officialLibrary(GuestSessionRef session,
+      LibraryKind kind, String buildId, String sha256) {
+    return new LibraryReady(session, kind,
+        kind == LibraryKind.UNITY ? "/libunity.so" : "/libil2cpp.so",
+        buildId, sha256, 0x70000000L + kind.ordinal(), kind.ordinal() + 1L);
   }
 
   @Test public void disableStopsAdapterAndCloseInvalidatesLease() {

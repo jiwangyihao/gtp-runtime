@@ -11,4 +11,6 @@ interface IBXposedManagerService {
     boolean isModuleEnable(String packageName);
     void setModuleEnable(String packageName, boolean enable);
     List<InstalledModule> getInstalledModules();
+    List<String> getModuleScope(String packageName);
+    void setModuleScope(String packageName, in List<String> keys);
 }

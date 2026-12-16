@@ -21,6 +21,7 @@ public final class D1Instrumentation extends Instrumentation {
     private static final String TAG = "GtpD1Harness";
     private Bundle arguments = Bundle.EMPTY;
     private ClassLoader targetLoader;
+    private final StringBuilder observations = new StringBuilder();
 
     @Override public void onCreate(Bundle arguments) {
         this.arguments = arguments == null ? Bundle.EMPTY : arguments;
@@ -29,6 +30,7 @@ public final class D1Instrumentation extends Instrumentation {
     }
 
     private void emit(String value) {
+        observations.append(value).append('\n');
         Log.i(TAG, value);
         System.out.println(value);
     }
@@ -39,6 +41,8 @@ public final class D1Instrumentation extends Instrumentation {
         try {
             Context target = getTargetContext();
             targetLoader = target.getClassLoader();
+            callStatic("com.hello.sandbox.app.VirtualContainerBootstrap", "ensureStarted",
+                    new Class<?>[]{Context.class}, target);
             Object core = callStatic("com.hello.sandbox.SandBoxCore", "get", new Class<?>[0]);
             emit("BEGIN op=" + op + " host=" + target.getPackageName());
             switch (op) {
@@ -176,7 +180,7 @@ public final class D1Instrumentation extends Instrumentation {
                     break;
             }
             emit("END op=" + op + " status=ok");
-            result.putString("stream", "D1_OK op=" + op + "\n");
+            result.putString("stream", observations + "D1_OK op=" + op + "\n");
             finish(Activity.RESULT_OK, result);
         } catch (Throwable error) {
             Throwable root = error;
@@ -184,7 +188,7 @@ public final class D1Instrumentation extends Instrumentation {
             emit("END op=" + op + " status=error type=" + root.getClass().getName()
                     + " message=" + root.getMessage());
             Log.e(TAG, "HARNESS_ERROR", error);
-            result.putString("stream", "D1_ERROR op=" + op + " type="
+            result.putString("stream", observations + "D1_ERROR op=" + op + " type="
                     + root.getClass().getName() + " message=" + root.getMessage() + "\n");
             finish(Activity.RESULT_CANCELED, result);
         }

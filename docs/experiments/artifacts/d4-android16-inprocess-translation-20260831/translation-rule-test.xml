@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="io.github.community.gtp.translation.TextRuleEngineTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-08-30T19:19:03" hostname="WUJIE15XPRO" time="0.009">
-  <properties/>
-  <testcase name="unknownTextIsNotChanged" classname="io.github.community.gtp.translation.TextRuleEngineTest" time="0.007"/>
-  <testcase name="exactAndNormalizedRulesAreDeterministic" classname="io.github.community.gtp.translation.TextRuleEngineTest" time="0.001"/>
-  <testcase name="EqualPriorityConflictIsRejected" classname="io.github.community.gtp.translation.TextRuleEngineTest" time="0.0"/>
-  <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[]]></system-err>
-</testsuite>

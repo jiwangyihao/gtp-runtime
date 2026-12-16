@@ -33,7 +33,7 @@ public class BXposedManager extends BlackManager<IBXposedManagerService> {
     try {
       getService().setXPEnable(enable);
     } catch (RemoteException e) {
-      e.printStackTrace();
+      throw new IllegalStateException("保存全局模块开关失败", e);
     }
   }
 
@@ -50,7 +50,7 @@ public class BXposedManager extends BlackManager<IBXposedManagerService> {
     try {
       getService().setModuleEnable(packageName, enable);
     } catch (RemoteException e) {
-      e.printStackTrace();
+      throw new IllegalStateException("保存模块启用状态失败", e);
     }
   }
 
@@ -58,8 +58,17 @@ public class BXposedManager extends BlackManager<IBXposedManagerService> {
     try {
       return getService().getInstalledModules();
     } catch (RemoteException e) {
-      e.printStackTrace();
+      throw new IllegalStateException("读取模块安装记录失败", e);
     }
-    return Collections.emptyList();
+  }
+
+  public List<String> getModuleScope(String packageName) {
+    try { return getService().getModuleScope(packageName); }
+    catch (RemoteException e) { throw new IllegalStateException("读取模块作用域失败", e); }
+  }
+
+  public void setModuleScope(String packageName, List<String> keys) {
+    try { getService().setModuleScope(packageName, keys); }
+    catch (RemoteException e) { throw new IllegalStateException("保存模块作用域失败", e); }
   }
 }

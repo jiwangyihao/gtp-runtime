@@ -52,8 +52,10 @@ public class BXposedManagerService extends IBXposedManagerService.Stub
   @Override
   public void setXPEnable(boolean enable) {
     synchronized (mLock) {
+      boolean old = mXposedConfig.enable;
       mXposedConfig.enable = enable;
-      saveModuleStateLw();
+      try { saveModuleStateLw(); }
+      catch (RuntimeException e) { mXposedConfig.enable = old; throw e; }
     }
   }
 
@@ -69,10 +71,47 @@ public class BXposedManagerService extends IBXposedManagerService.Stub
   public void setModuleEnable(String packageName, boolean enable) {
     synchronized (mLock) {
       if (!mPms.isInstalled(packageName, BUserHandle.USER_XPOSED)) {
-        return;
+        throw new IllegalArgumentException("模块尚未安装");
       }
-      mXposedConfig.moduleState.put(packageName, enable);
-      saveModuleStateLw();
+      Boolean old = mXposedConfig.moduleState.put(packageName, enable);
+      try { saveModuleStateLw(); }
+      catch (RuntimeException e) {
+        if (old == null) mXposedConfig.moduleState.remove(packageName);
+        else mXposedConfig.moduleState.put(packageName, old);
+        throw e;
+      }
+    }
+  }
+
+  @Override
+  public List<String> getModuleScope(String packageName) {
+    synchronized (mLock) {
+      List<String> keys = mXposedConfig.moduleScopes.get(packageName);
+      return keys == null ? new ArrayList<>() : new ArrayList<>(keys);
+    }
+  }
+
+  @Override
+  public void setModuleScope(String packageName, List<String> keys) {
+    if (keys == null) throw new IllegalArgumentException("scope不能为null");
+    ArrayList<String> checked = new ArrayList<>();
+    for (String key : keys) {
+      io.github.community.gtp.community.CommunityProtocol.scope(key);
+      int colon = key.indexOf(':');
+      if (!mPms.isInstalled(key.substring(colon + 1), Integer.parseInt(key.substring(0, colon))))
+        throw new IllegalArgumentException("作用域游戏尚未安装: " + key);
+      if (!checked.contains(key)) checked.add(key);
+    }
+    synchronized (mLock) {
+      if (!mPms.isInstalled(packageName, BUserHandle.USER_XPOSED))
+        throw new IllegalArgumentException("模块尚未安装");
+      List<String> old = mXposedConfig.moduleScopes.put(packageName, checked);
+      try { saveModuleStateLw(); }
+      catch (RuntimeException e) {
+        if (old == null) mXposedConfig.moduleScopes.remove(packageName);
+        else mXposedConfig.moduleScopes.put(packageName, old);
+        throw e;
+      }
     }
   }
 
@@ -91,6 +130,7 @@ public class BXposedManagerService extends IBXposedManagerService.Stub
       ArrayList<InstalledModule> installedModules = new ArrayList<>(mCacheModule.values());
       for (InstalledModule installedModule : installedModules) {
         installedModule.enable = isModuleEnable(installedModule.packageName);
+        installedModule.scope = getModuleScope(installedModule.packageName);
       }
       return installedModules;
     }
@@ -108,7 +148,7 @@ public class BXposedManagerService extends IBXposedManagerService.Stub
       parcel = FileUtils.readToParcel(xpModuleConf);
       mXposedConfig = new XposedConfig(parcel);
     } catch (Exception e) {
-      e.printStackTrace();
+      throw new IllegalStateException("读取模块配置失败；未覆盖旧记录", e);
     } finally {
       if (parcel != null) {
         parcel.recycle();
@@ -126,8 +166,9 @@ public class BXposedManagerService extends IBXposedManagerService.Stub
       fileOutputStream = atomicFile.startWrite();
       FileUtils.writeParcelToOutput(parcel, fileOutputStream);
       atomicFile.finishWrite(fileOutputStream);
-    } catch (Exception ignored) {
+    } catch (Exception e) {
       atomicFile.failWrite(fileOutputStream);
+      throw new IllegalStateException("保存模块配置失败", e);
     } finally {
       parcel.recycle();
       CloseUtils.close(fileOutputStream);
@@ -144,6 +185,7 @@ public class BXposedManagerService extends IBXposedManagerService.Stub
     }
     synchronized (mLock) {
       mXposedConfig.moduleState.remove(packageName);
+      mXposedConfig.moduleScopes.remove(packageName);
       saveModuleStateLw();
     }
   }

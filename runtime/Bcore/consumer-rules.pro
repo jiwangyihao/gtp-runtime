@@ -22,6 +22,7 @@
 
 -keep class com.hello.sandbox.** {*; }
 -keep class top.niunaijun.jnihook.** {*; }
+-keep class top.canyie.pine.** {*; }
 -keep class mirror.** {*; }
 -keep class android.** {*; }
 -keep class com.android.** {*; }

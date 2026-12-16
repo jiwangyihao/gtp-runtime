@@ -6,7 +6,7 @@
 
 已完成的局部结果包括 installer attribution A/B/A/B/A、纯 AOSP x86_64 上未修改 microG Vending 的 synthetic Binder 基线，以及 D1 Android 16 真机中的真实官方 Vending licensing service 连接与请求发送。D1 没有替用户同意目标条款，也未记录受保护许可证结果；未修改 microG 上的目标完整身份链、真实账号、后端许可、资源授权和 Integrity 仍由 D3–D4 验收。
 
-2026-08-30 的 D3 验证在同一 API 36/arm64 设备上复核冻结 Vending/GMS/目标摘要，并把 Service bind/peek 接入 transaction-scoped BindingLease。synthetic fixture 到达未修改 Vending 的 `checkLicenseV2`；服务端原样记录用户未登录并抑制负结果，未向客户端交付回调。解锁后从真实 carrier 前台点击无职：目标 Unity Activity 保持前台；LicenseClient 连接 Vending 后记录 license reporting 请求错误；Play Games GAMES 请求到达，microG 返回空账户/sign-in-required，Resolution/SignIn Activity 到达后返回 Unity。真实目标路径已观察，但目标所需业务结果尚未闭合，故 D3 仍未通过。证据见 [`../experiments/d3-service-binding-and-gms-preflight-evidence-20260830.json`](../experiments/d3-service-binding-and-gms-preflight-evidence-20260830.json)。
+2026-08-30 的 D3 验证在同一 API 36/arm64 设备上复核冻结 Vending/GMS/目标摘要，并把 Service bind/peek 接入 transaction-scoped BindingLease。synthetic fixture 到达未修改 Vending 的 `checkLicenseV2`；服务端原样记录用户未登录并抑制负结果，未向客户端交付回调。解锁后从真实 carrier 前台点击无职：目标 Unity Activity 保持前台；LicenseClient 连接 Vending 后记录 license reporting 请求错误；Play Games GAMES 请求到达，microG 返回空账户/sign-in-required，Resolution/SignIn Activity 到达后返回 Unity。真实目标路径已观察，但目标所需业务结果尚未闭合，故 D3 仍未通过。证据见 [`../experiments/d3-service-binding-and-gms-preflight-evidence-20260830.json`](https://github.com/jiwangyihao/gtp-runtime/blob/v0.1.0/docs/experiments/d3-service-binding-and-gms-preflight-evidence-20260830.json)。
 
 ## 统一输入
 
@@ -73,7 +73,7 @@ Game Profile 必须声明独立 capability set：
 
 ### C3-02：C 候选 `installGms` 源码入口观察
 
-2026-08-20 在既有 API 36 P4-C carrier 状态上，候选现有 `installGms(0)` 以宿主官方 Google 包为输入，不混入冻结 microG；后续 H4 继续拆分 PM flags 与 Provider identity。完整记录见 [`../experiments/c-android16-install-gms-evidence-20260820.json`](../experiments/c-android16-install-gms-evidence-20260820.json) 与 [`../experiments/c-android16-pm-flags-caller-h4-evidence-20260820.json`](../experiments/c-android16-pm-flags-caller-h4-evidence-20260820.json)：
+2026-08-20 在既有 API 36 P4-C carrier 状态上，候选现有 `installGms(0)` 以宿主官方 Google 包为输入，不混入冻结 microG；后续 H4 继续拆分 PM flags 与 Provider identity。完整记录见 [`../experiments/c-android16-install-gms-evidence-20260820.json`](https://github.com/jiwangyihao/gtp-runtime/blob/v0.1.0/docs/experiments/c-android16-install-gms-evidence-20260820.json) 与 [`../experiments/c-android16-pm-flags-caller-h4-evidence-20260820.json`](https://github.com/jiwangyihao/gtp-runtime/blob/v0.1.0/docs/experiments/c-android16-pm-flags-caller-h4-evidence-20260820.json)：
 
 - virtual user 0 额外登记 `com.android.vending`、`com.google.android.gms`、`com.google.android.gsf`、`com.google.android.configupdater` 和 `com.google.android.onetimeinitializer`；
 - 候选 system-reference 安装只用宿主 base APK 解析组件，运行时仍可引用宿主 split 路径，因此不能写成自包含 split 安装；
@@ -82,7 +82,7 @@ Game Profile 必须声明独立 capability set：
 - API36 长 flags `4362076352` 曾触发候选 `Integer.parseInt` 崩溃；适配 `Number.longValue()` 后该崩溃消失，但候选旧 int AIDL 仍不能表达高位 `MATCH_ARCHIVED_PACKAGES`，所以这不是完整 long-flags 语义支持；
 - 系统 Settings Provider 仍见 `10392↔10004`，虚拟 Provider 在 Vending/GMS/目标 guest 间仍见 `10004↔10003` 等 mismatch。Provider ThreadLocal、动态 caller UID 和二者组合均已反证并撤回；没有 `checkLicenseV2`、受保护结果或可玩节点。
 
-上述 C3-02 是候选 `source-entry`/`target-game-observation`。后续 D1 产品实现已通过类型化 Provider Lease 越过旧 system/virtual Provider identity 崩溃，并让固定无职连接真实官方 Vending licensing service、发送请求并继续到 `TAP TO START`/利用规约界面；见 [`../experiments/d1-android16-m0-m2-evidence-20260825.json`](../experiments/d1-android16-m0-m2-evidence-20260825.json)。这仍不是 G-04/G-05、受保护许可证结果或 D3 GMS 通过；D4 的进程内翻译与生命周期子项另有独立证据，见 [`../experiments/d4-android16-inprocess-translation-evidence-20260831.json`](../experiments/d4-android16-inprocess-translation-evidence-20260831.json)，不能替代 GMS gate。宿主官方 Google APK 仍是外部实验输入，不主张再分发，也不与 microG 基线合并。
+上述 C3-02 是候选 `source-entry`/`target-game-observation`。后续 D1 产品实现已通过类型化 Provider Lease 越过旧 system/virtual Provider identity 崩溃，并让固定无职连接真实官方 Vending licensing service、发送请求并继续到 `TAP TO START`/利用规约界面；见 [`../experiments/d1-android16-m0-m2-evidence-20260825.json`](https://github.com/jiwangyihao/gtp-runtime/blob/v0.1.0/docs/experiments/d1-android16-m0-m2-evidence-20260825.json)。这仍不是 G-04/G-05、受保护许可证结果或 D3 GMS 通过；D4 的进程内翻译与生命周期子项另有独立证据，见 [`../experiments/d4-android16-inprocess-translation-evidence-20260831.json`](https://github.com/jiwangyihao/gtp-runtime/blob/v0.1.0/docs/experiments/d4-android16-inprocess-translation-evidence-20260831.json)，不能替代 GMS gate。宿主官方 Google APK 仍是外部实验输入，不主张再分发，也不与 microG 基线合并。
 
 ### D3 Service BindingLease 与冻结 synthetic 前置（2026-08-30）
 

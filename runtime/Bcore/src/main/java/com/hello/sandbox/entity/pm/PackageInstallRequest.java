@@ -15,6 +15,7 @@ public final class PackageInstallRequest implements Parcelable {
   public String originatingPackageName;
   public String installingPackageName;
   public String gameProfileRef;
+  public String installationOrigin;
 
   public PackageInstallRequest() {}
 
@@ -47,6 +48,11 @@ public final class PackageInstallRequest implements Parcelable {
     return this;
   }
 
+  public PackageInstallRequest setInstallationOrigin(String installationOrigin) {
+    this.installationOrigin = installationOrigin;
+    return this;
+  }
+
   private PackageInstallRequest(Parcel in) {
     userId = in.readInt();
     baseCodePath = in.readString();
@@ -56,6 +62,7 @@ public final class PackageInstallRequest implements Parcelable {
     originatingPackageName = in.readString();
     installingPackageName = in.readString();
     gameProfileRef = in.readString();
+    if (in.dataAvail() > 0) installationOrigin = in.readString();
   }
 
   @Override
@@ -68,6 +75,7 @@ public final class PackageInstallRequest implements Parcelable {
     dest.writeString(originatingPackageName);
     dest.writeString(installingPackageName);
     dest.writeString(gameProfileRef);
+    dest.writeString(installationOrigin);
   }
 
   @Override

@@ -627,10 +627,13 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
 
   @Override
   public void deleteUser(int userId) throws RemoteException {
+    final String[] packageNames;
     synchronized (mPackages) {
-      for (BPackageSettings ps : mPackages.values()) {
-        uninstallPackageAsUser(ps.pkg.packageName, userId);
-      }
+      // Uninstall removes the final user's package entry; never iterate the live map.
+      packageNames = mPackages.keySet().toArray(new String[0]);
+    }
+    for (String packageName : packageNames) {
+      uninstallPackageAsUser(packageName, userId);
     }
   }
 
@@ -774,6 +777,7 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
         packageSignatures = archiveSigning.signatures;
       }
       settings.pkg.setSignatures(packageSignatures);
+      boolean previouslyInstalled = settings.readUserState(userId).installed;
       settings.pkg.splitCodePaths.clear();
       if (installedSplitPaths != null) {
         Collections.addAll(settings.pkg.splitCodePaths, installedSplitPaths);
@@ -795,6 +799,9 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
       }
       synchronized (mPackages) {
         settings.recordInstallation(request, userId);
+        if (!previouslyInstalled) {
+          settings.setOfficialHookEnabled(true, userId);
+        }
         if (!settings.save()) {
           return result.installError("persist package installation error.");
         }

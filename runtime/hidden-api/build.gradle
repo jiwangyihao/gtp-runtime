@@ -1,0 +1,30 @@
+plugins { id 'com.android.library' }
+
+android {
+    namespace 'com.rosan.hidden_api'
+    compileSdk 37
+    defaultConfig { minSdkVersion 36 }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_21; targetCompatibility JavaVersion.VERSION_21 }
+}
+dependencies {
+    compileOnly project(':android-mirror')
+}
+
+// Bcore uses android-mirror for its other hidden types. Export only the new callback type.
+configurations {
+    binderSessionStub {
+        canBeConsumed = true
+        canBeResolved = false
+    }
+}
+
+def binderSessionStubJar = tasks.register('binderSessionStubJar', Jar) {
+    archiveClassifier = 'binder-session-stub'
+    dependsOn 'compileReleaseJavaWithJavac'
+    from(providers.provider {
+        tasks.named('compileReleaseJavaWithJavac', JavaCompile).get().destinationDirectory.get().asFile
+    }) {
+        include 'android/app/IBinderSession.class'
+    }
+}
+artifacts.add('binderSessionStub', binderSessionStubJar)

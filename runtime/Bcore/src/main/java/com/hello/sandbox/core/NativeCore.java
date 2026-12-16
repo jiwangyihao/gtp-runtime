@@ -24,50 +24,6 @@ public class NativeCore {
   public static native void hideXposed();
 
   public static native void init_seccomp();
-  public static native int installHookRuntimeObserver();
-
-  public static native String[] drainHookRuntimeEvents();
-
-  public static native void resetHookRuntimeObserver();
-
-  public static native String inspectIl2CppAdapter(
-      String libraryPath,
-      String imageName,
-      String namespaceName,
-      String className,
-      String methodName,
-      int parameterCount);
-
-  public static native String readElfBuildId(String libraryPath);
-  public static native void captureIl2CppAdapter(String libraryPath);
-
-
-  public static native String readIl2CppProbeState();
-
-  public static native void uninstallIl2CppProbe();
-
-  public static native String installIl2CppInitObserver(String libraryPath);
-
-  public static native boolean isIl2CppInitialized();
-
-  public static native String readIl2CppInitState();
-
-  public static native void uninstallIl2CppInitObserver();
-  public static native void configureIl2CppTextRules(String[] sources, String[] targets, String[] ids);
-
-  public static native String installIl2CppTextHook(
-      String libraryPath,
-      String imageName,
-      String namespaceName,
-      String className,
-      String methodName,
-      int parameterCount);
-
-  public static native String[] drainIl2CppTextEvents();
-
-  public static native String readIl2CppTextHookState();
-
-  public static native void uninstallIl2CppTextHook();
 
   public static void dumpDex(ClassLoader classLoader, String packageName) {
     List<Long> cookies = DexFileCompat.getCookies(classLoader);

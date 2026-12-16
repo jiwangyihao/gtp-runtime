@@ -97,6 +97,7 @@ public class IPackageManagerProxy extends BinderInvocationStub {
       if (resolveInfo != null) {
         return resolveInfo;
       }
+      args[3] = SandBoxCore.getHostUserId();
       return method.invoke(who, args);
     }
   }
@@ -114,6 +115,7 @@ public class IPackageManagerProxy extends BinderInvocationStub {
       if (resolveInfo != null) {
         return resolveInfo;
       }
+      args[3] = SandBoxCore.getHostUserId();
       return method.invoke(who, args);
     }
   }
@@ -150,6 +152,8 @@ public class IPackageManagerProxy extends BinderInvocationStub {
         return packageInfo;
       }
       if (AppSystemEnv.isOpenPackage(packageName)) {
+        // This package belongs to Android, not to the guest's virtual user.
+        args[2] = SandBoxCore.getHostUserId();
         return method.invoke(who, args);
       }
       return null;
@@ -176,6 +180,7 @@ public class IPackageManagerProxy extends BinderInvocationStub {
               .getProviderInfo(componentName, flags, BActivityThread.getUserId());
       if (providerInfo != null) return providerInfo;
       if (AppSystemEnv.isOpenPackage(componentName)) {
+        args[2] = SandBoxCore.getHostUserId();
         return method.invoke(who, args);
       }
       return null;
@@ -193,6 +198,7 @@ public class IPackageManagerProxy extends BinderInvocationStub {
               .getReceiverInfo(componentName, flags, BActivityThread.getUserId());
       if (receiverInfo != null) return receiverInfo;
       if (AppSystemEnv.isOpenPackage(componentName)) {
+        args[2] = SandBoxCore.getHostUserId();
         return method.invoke(who, args);
       }
       return null;
@@ -210,6 +216,7 @@ public class IPackageManagerProxy extends BinderInvocationStub {
               .getActivityInfo(componentName, flags, BActivityThread.getUserId());
       if (activityInfo != null) return activityInfo;
       if (AppSystemEnv.isOpenPackage(componentName)) {
+        args[2] = SandBoxCore.getHostUserId();
         return method.invoke(who, args);
       }
       return null;
@@ -228,6 +235,7 @@ public class IPackageManagerProxy extends BinderInvocationStub {
               .getServiceInfo(componentName, flags, BActivityThread.getUserId());
       if (serviceInfo != null) return serviceInfo;
       if (AppSystemEnv.isOpenPackage(componentName)) {
+        args[2] = SandBoxCore.getHostUserId();
         return method.invoke(who, args);
       }
       return null;
@@ -299,6 +307,8 @@ public class IPackageManagerProxy extends BinderInvocationStub {
         return applicationInfo;
       }
       if (AppSystemEnv.isOpenPackage(packageName)) {
+        // Keep the real provider paths/UID and query it in the carrier's Android user.
+        args[2] = SandBoxCore.getHostUserId();
         return method.invoke(who, args);
       }
       return null;
@@ -353,6 +363,7 @@ public class IPackageManagerProxy extends BinderInvocationStub {
           SandBoxCore.getBPackageManager()
               .resolveContentProvider(authority, flags, BActivityThread.getUserId());
       if (providerInfo == null) {
+        args[2] = SandBoxCore.getHostUserId();
         return method.invoke(who, args);
       }
       return providerInfo;
@@ -390,6 +401,23 @@ public class IPackageManagerProxy extends BinderInvocationStub {
               + " GetPackagesForUid: "
               + Arrays.toString(packagesForUid));
       return packagesForUid;
+    }
+  }
+
+  @ProxyMethod("isInstantApp")
+  public static class IsInstantApp extends MethodHook {
+    @Override
+    protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+      String packageName = args != null && args.length > 0 && args[0] instanceof String
+          ? (String) args[0] : null;
+      if (packageName != null
+          && SandBoxCore.getBPackageManager().getPackageInstallation(
+              packageName, BActivityThread.getUserId()) != null) {
+        // Virtual installs are full APK installs, not Android instant apps.
+        return false;
+      }
+      args[1] = SandBoxCore.getHostUserId();
+      return method.invoke(who, args);
     }
   }
 

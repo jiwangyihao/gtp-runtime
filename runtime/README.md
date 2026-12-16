@@ -1,64 +1,83 @@
-# GTP Runtime Android 16 基线
+# GTP Runtime（Android 宿主与通用引擎）
 
-本目录是 GTP Runtime 的 Android 产品源码，源自固定上游 `Monster-GM/sandbox@0a4d3d437bcac0775d416cc1c9c8ba66017bebe5` 的干净 Git 对象树。完整导入信息见 [`UPSTREAM.json`](UPSTREAM.json)，发布前第三方处置见 [`THIRD_PARTY_RISK.json`](THIRD_PARTY_RISK.json)。
+GTP Runtime 面向 Android 16（API 36）、`arm64-v8a`。安装、升级和游戏内效果见[用户指南](../README.md)。
 
-## 当前范围
+## 运行方式与引擎边界
 
-- 许可证：GPL-3.0；第三方独立 LICENSE/NOTICE 继续保留。
-- 首发矩阵：Android 16/API 36、`arm64-v8a`。
-- carrier 包名：`top.jwyihao.gtp.runtime`；GitHub Releases 是官方 APK 的权威更新渠道。
-- 社区构建不需要私有升级服务、渠道配置、生产签名或任何 secret。
-- D1 已闭合：多包安装记录、base/split、installer attribution、full vUID、路径/Game Profile、进程代次、类型化 Provider Lease，以及固定无职 M0–M2。
-- D2 已闭合：substrate-neutral Hook Runtime、固定无职 Unity/IL2CPP Adapter、双库/metadata/签名版本拒绝、无副作用 Java/native probe、禁用控制和 process generation 绑定。D3 已完成 Service BindingLease、冻结制品摘要和未修改 microG Vending synthetic 服务端负结果，并观察一次真实无职前台路径：许可报告错误、Play Games 空账户/sign-in-required、Provider/Service 路由可达且返回 Unity；目标所需业务结果仍未闭合。D4 已完成固定版本进程内文本纵切；D5-G1 至 G5 已关闭并完成稳定项目签名 release/R8 回归，G6 仅因第二款真实游戏输入缺失保持非阻断环境缺失。
+- **免 Root 虚拟环境**：`Bcore` 管理虚拟空间、原版游戏的 base / split APK 与进程生命周期。翻译包按空间和游戏选择。
+- **Root / Xposed 直连**：GTP Runtime 本身是 Xposed 模块。LSPosed 将它加载到指定的原版游戏进程，不经虚拟容器。宿主通过 Provider 核对调用方 UID 和已启用的游戏配置，再提供只读译包。
+- **共用引擎**：`:gtp-engine` 提供 Unity IL2CPP / TextMeshPro 文本拦截、字体回退、表格翻译、图片替换、格式与上下文规则及 WebView 翻译。游戏相关规则由纯数据 ZIP 声明，不编入 APK。进程内代码扩展与游戏共享进程和 UID，模块作用域不提供安全隔离。
 
-## 构建
+## 本地构建
 
-使用 JDK 17、Android SDK/build-tools 36.1.0 和 NDK 29.0.13846066：
+### 环境要求
 
-```text
-./gradlew :provider-lease-core:test :hook-runtime-core:test :app:assembleDebug :d1-fixture-target:assembleDebug :d1-fixture-peer:assembleDebug :d1-harness:assembleDebug
+| 组件 | 版本 / 说明 |
+| --- | --- |
+| JDK | 完整 JDK 21 或 22，`JAVA_HOME` 指向包含 `javac` 的 JDK |
+| Gradle | 使用仓库自带的 Wrapper（Gradle `9.7.1`，AGP `9.4.1`，Kotlin `2.4.20`） |
+| Android SDK | `platforms;android-36`、`platforms;android-37`、`build-tools;36.1.0`；应用使用 `compileSdk` 37，`minSdk` 和 `targetSdk` 均为 36 |
+| 原生工具链 | NDK `29.0.13846066`、CMake `3.22.1`，可通过 SDK Manager 安装 |
+
+首次构建时，`prepareEmbeddedMicrogAssets` 任务会按 [app/build.gradle](app/build.gradle) 中锁定的上游地址与 SHA-256 下载并校验 microG 组件缓存（仅用于容器内可选 GMS 支持，与翻译包无关）。
+
+### 编译与安装
+
+在仓库根目录执行：
+
+```sh
+cd runtime
+# 构建 arm64-v8a 调试版
+bash gradlew :app:assembleSandBox64Debug
+
+# 可选：通过已授权的 ADB 连接安装调试版
+bash gradlew :app:installSandBox64Debug
 ```
 
-Windows 可直接使用固定 JDK 运行 Gradle Wrapper：
+Windows 请在 `runtime` 目录下使用 `gradlew.bat`。如果 Shell 脚本的换行符不兼容，可直接调用 Wrapper：
 
-```text
-<jdk17>/bin/java -Dorg.gradle.appname=gradlew -classpath gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain :provider-lease-core:test :hook-runtime-core:test :app:assembleDebug :d1-fixture-target:assembleDebug :d1-fixture-peer:assembleDebug :d1-harness:assembleDebug
+```sh
+java -classpath gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain :app:assembleSandBox64Debug
 ```
 
-输出包括 carrier，以及 `d1-fixture-target/`、`d1-fixture-peer/` 和 `d1-harness/` 的 debug APK；这些测试 APK 只用于 D1 回归，不进入发布载荷。
+运行 `bash gradlew :app:assembleSandBox64Release` 可构建未签名的发布版。应用包名为 `top.jwyihao.gtp.runtime`，调试版使用本机调试证书。签名不同不能覆盖安装；请在独立测试环境中调试，避免影响已有安装和虚拟空间数据。
 
-## D1 验证
+## 调试翻译加载
 
-结构化证据：[`../docs/experiments/d1-android16-m0-m2-evidence-20260825.json`](../docs/experiments/d1-android16-m0-m2-evidence-20260825.json)。
+1. 导入 ZIP 后，在目标游戏详情保存「翻译包选择与顺序」并开启对应模式的翻译。保存和启动时都会检查目标包名、签名、版本、可选的构建标识及引擎兼容性。
+2. 虚拟环境中，在同一空间停止并重新启动游戏。直连时，LSPosed 作用域只勾选目标游戏，点「立即同步 Xposed 配置」，强行停止原版游戏后重新启动。无需为检查激活标记扩大作用域。
+3. 核对游戏内的目标文字或图片。宿主的模块激活标记不能证明游戏已加载译包。可在「设置」中导出诊断，提交前移除个人信息。
 
-D1 验证了：
+## 目录结构
 
-1. 两个普通 fixture 的安装、更新、卸载、user 0/1 状态、installer attribution、full vUID、Provider 和 bound Service 不串用；
-2. system/virtual Provider 全部经 `ProviderTransport.open → ProviderLease.call → close` 路径；generation、Binder death/restart、旧代次拒绝、并发 lineage 和 `IndeterminateDelivery` 由 7 个 JVM 测试覆盖；
-3. 固定无职 base+arm64 split 的 M0/M1/M2：标题页 `TAP TO START`、利用规约界面、HOME→Resume、stop→restart 和新 process generation。
+| 模块 | 说明 |
+| --- | --- |
+| `app/` | Android 宿主 UI、游戏库、虚拟空间、扩展与翻译包管理 |
+| `gtp-engine/` | 两种入口共同依赖的 Android 库，拥有 `libgtp_engine.so`、翻译运行时、WebView 资产和摘要寻址包存储；不依赖容器 |
+| `Bcore/` | 应用级虚拟容器与虚拟 PM、生命周期、显式用户模块适配；不包含通用翻译引擎源码 |
+| `engine-api/` | 供游戏专属原生扩展使用的版本化 C ABI 头文件 |
+| `translation-core/` | 通用翻译规则编译器、TextAsset 解码器、翻译包打包与校验工具 |
+| `community-core/` | 社区索引解析、翻译包元数据与签名/版本校验 |
+| `hook-runtime-core/` | Hook 会话生命周期、引擎约束与加载状态契约 |
+| `provider-lease-core/` | 外部扩展/提供者租约契约 |
+| `d1-fixture-target/`、`d1-fixture-peer/`、`d1-harness/` | 不依赖真实游戏的容器与 Hook 集成测试应用 |
 
-验证未接受游戏利用规约，不证明条款后的完整游戏流程，也不证明 Play ownership、`LICENSED`、Integrity、D3–D5、真实文本、翻译或发布准入。
+## 运行测试
 
-## D2 验证
+在 `runtime` 目录下运行引擎与核心模块的本地单元测试：
 
-结构化证据：[`../docs/experiments/d2-android16-hook-runtime-evidence-20260828.json`](../docs/experiments/d2-android16-hook-runtime-evidence-20260828.json)。
+```sh
+bash gradlew :gtp-engine:test :translation-core:test :community-core:test :hook-runtime-core:test :provider-lease-core:test
+```
 
-D2 验证了固定无职版本的 linker/IL2CPP readiness、TextMeshPro selector、只读 native probe、Java lifecycle probe、禁用控制和 generation 重注册。secure Keyguard 下 guest Activity 保持 STOPPED 的时间不会消耗 Hook 初始化预算；该边界有 JVM 测试和最终 Android 构建覆盖。
+如需构建容器集成测试夹具：
 
-## D3 验证（部分完成）
+```sh
+bash gradlew :d1-fixture-target:assembleDebug :d1-fixture-peer:assembleDebug :d1-harness:assembleDebug
+```
 
-结构化证据：[`../docs/experiments/d3-service-binding-and-gms-preflight-evidence-20260830.json`](../docs/experiments/d3-service-binding-and-gms-preflight-evidence-20260830.json)。
+## 相关文档与归属
 
-Service bind/peek 现以发送方 guest session、Kernel UID/PID、发送方与目标 process generation、连接 token 和 delegate Binder 签发线性 `BindingLeaseBinder`；每次事务在进入业务 Binder 前校验身份，并在 unbind、Service/进程/transport 死亡时撤销。冻结 Vending、GMS、目标 base 与 arm64 split 的设备内 SHA-256 全部匹配；synthetic fixture 到达未修改 Vending 的 `checkLicenseV2`，服务端原样记录未登录并抑制负结果，没有回调或伪造结果。
-
-早期 instrumentation 采集受 secure Keyguard 和 Android 16 后台 Activity 启动限制影响，只作为环境边界保留。随后从真实 carrier 前台点击固定无职：Unity Activity 在 90 秒窗口末仍为前台；LicenseClient 连接 Vending 后记录 license reporting 请求错误；Play Games GAMES 请求返回空账户/sign-in-required，Resolution/SignIn Activity 到达后返回 Unity。未取得 `LICENSED`、账号授权、ownership、Integrity 或目标所需全部业务结果，因此 D3 仍未通过。
-
-
-## D4 验证
-
-结构化证据：[`../docs/experiments/d4-android16-inprocess-translation-evidence-20260831.json`](../docs/experiments/d4-android16-inprocess-translation-evidence-20260831.json)。固定无职版本已完成真实 Unity/IL2CPP 文本观测、确定性规则命中、首条中文呈现、递归保护、版本拒绝和生命周期回归。
-
-## D5 发布状态
-
-D5-G1 至 G5 已关闭。SandHook/Pine Anti-996 `elf_img` 活动实现已替换为 GTP 自有 GPLv3 薄适配器并复用固定 ShadowHook/xDL 1.1.1（MIT）；无消费者的 `empty.jar`/`junit.jar` 死链、来源不明字体和继承 Web bundle 已删除或替换。实际 release 载荷对应的 `RELEASE_ASSET_MANIFEST.json`、`RELEASE_SBOM.spdx.json` 和 `NOTICE` 已重建。
-首发身份固定为 `top.jwyihao.gtp.runtime` 0.1.0（`versionCode=1`），GitHub Releases 是官方 APK 的权威更新渠道。稳定 RSA-4096 项目私钥与口令分离保存在仓库外，仓库仅保留公开证书 [`release/gtp-runtime-release-cert.pem`](release/gtp-runtime-release-cert.pem)；证书 SHA-256 为 `31148845082c2904b528e212fbc7c1c635fb12ff426f8b24740dbdf71ee65ee4`。最终 `gtp-runtime-0.1.0-arm64-v8a.apk` 的 SHA-256 为 `6f95c82f98642e75835a725de761403e3b7d7bdf9382577e6f40c50aac0fbdf9`，APK Signature Scheme v3 校验通过，签名后有效载荷与 unsigned 候选一致且未发现密钥、`local.properties`、Google APK 或游戏 APK。空数据新包名真机回归取得普通 fixture `TARGET_READY/PROVIDER_OK/SERVICE_CONNECTED`，以及固定无职 generation 7 的 `OBSERVER_READY`、`ADAPTER_READY` 和 `TEXT_REPLACED TAP TO START → 点击开始`。证据见 [`d5-g5-final-release-identity-evidence-20260831.json`](../docs/experiments/d5-g5-final-release-identity-evidence-20260831.json)。D5-G6 因没有第二款真实游戏输入保持非阻断环境缺失；D3 真实业务负结果仍是已知限制。逐项状态见 [`RELEASE_GATE_PLAN.json`](RELEASE_GATE_PLAN.json) 和 [`RELEASE_IDENTITY.json`](RELEASE_IDENTITY.json)。
+- [运行时与翻译包边界](../docs/adr/0005-game-translation-packs.md) · [双模式与声明式翻译包](../docs/adr/0006-dual-mode-xposed-and-declarative-packs.md)
+- [翻译包格式](../docs/translation-pack-format.md) · [引擎模块 C ABI](../docs/engine-module-api.md)
+- 运行时源码与 APK 采用 [GPL-3.0-only](../LICENSE)。第三方组件的来源和许可见 [NOTICE](NOTICE)。

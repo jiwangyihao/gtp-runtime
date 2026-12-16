@@ -2,7 +2,7 @@ package io.github.community.gtp.hook;
 
 import io.github.community.gtp.provider.GuestSessionRef;
 
-/** Fixed identity and artifact contract for one official Engine Adapter. */
+/** Immutable identity/artifact snapshot for one installed-game run, not a release whitelist. */
 public final class EngineAdapterSpec {
   private final String packageName;
   private final int versionCode;

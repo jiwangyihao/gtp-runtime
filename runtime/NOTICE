@@ -1,20 +1,19 @@
 GTP Runtime — Third-Party Notices
 ==================================
 
-Status
-------
-This NOTICE accompanies GTP Runtime 0.1.0 for `top.jwyihao.gtp.runtime`.
-The canonical APK channel is GitHub Releases. The final arm64-v8a APK is signed
-with the public certificate recorded in RELEASE_IDENTITY.json; private signing
-material remains outside the repository. D5-G6 remains a non-blocking
-environment gap because no second real game input is available.
+GTP Runtime 0.2.0 (versionCode 3) · top.jwyihao.gtp.runtime
+https://github.com/jiwangyihao/gtp-runtime/releases/tag/v0.2.0
 
 Project license
 ---------------
-The GTP Runtime source tree is distributed under the GNU General Public License,
-version 3. The complete text is in LICENSE. The runtime is based on the fixed
-Monster-GM/sandbox revision recorded in UPSTREAM.json; community changes and
-excluded private inputs are recorded there.
+GTP Runtime 源码与 APK 采用 GNU General Public License version 3 only
+（GPL-3.0-only），全文见 LICENSE。容器基于 Monster-GM/sandbox：
+https://github.com/Monster-GM/sandbox/tree/0a4d3d437bcac0775d416cc1c9c8ba66017bebe5
+第三方组件保留各自的许可和署名。app-process/ 模块随附 GNU Lesser General
+Public License version 3，全文见 app-process/LICENSE。
+
+独立发布工具 release/release_metadata.py 采用 Mozilla Public License 2.0
+（MPL-2.0），全文见仓库根目录 LICENSE-MPL-2.0。译包许可见第 6 节。
 
 1. ShadowHook
 -------------
@@ -51,9 +50,8 @@ Component: lib/arm64-v8a/libc++_shared.so
 Build input: Android NDK 29.0.13846066
 License: Apache License 2.0 with LLVM Exceptions
 
-The exact toolchain notice is distributed by the Android NDK in
-NOTICE.toolchain. The release SBOM records the component as
-Apache-2.0 WITH LLVM-exception. Preserve the NDK notice with a final release.
+The Android NDK distributes the toolchain notice in NOTICE.toolchain.
+SPDX license expression: Apache-2.0 WITH LLVM-exception.
 
 3. Apache Commons Lang material
 --------------------------------
@@ -62,7 +60,8 @@ Bcore/pine-xposed/src/main/apacheCommonsLang/
 The source tree retains LICENSE.txt, NOTICE.txt, and MODIFICATIONS.txt. The
 NOTICE states that the material includes software developed by The Apache
 Software Foundation and a Spring Framework utility. MODIFICATIONS.txt records
-the 3.1 source URL and the package/member/removal changes.
+the package, member and removal changes. Original source:
+http://commons.apache.org/lang/download_lang.cgi
 
 Apache Commons Lang
 Copyright 2001-2011 The Apache Software Foundation
@@ -80,25 +79,22 @@ Copyright (c) 1998, 2011, Oracle and/or its affiliates. All rights reserved.
 The file is distributed under GPL version 2 only with the Classpath Exception.
 Its original header must remain unchanged.
 
-5. Removed Anti 996 material and current ELF resolver
-----------------------------------------------------
-The imported baseline originally contained SandHook/Pine-derived
-`Bcore/pine-core/src/main/cpp/utils/elf_img.cpp` and `elf_img.h` under the
-non-standard Anti 996 License Version 1.0 (Draft). D5-G1 replaced the active
-implementation with GTP-authored GPL-3.0-only adapter code. The adapter uses
-the pinned `com.bytedance.android:shadowhook:1.1.1` MIT helper APIs, whose xDL
-2.2.0 implementation resolves loaded-ELF `.dynsym`, `.symtab`, and
-`.gnu_debugdata` symbols. The Anti-996 implementation is no longer an active
-source input or release-payload dependency; its history remains documented in
-`UPSTREAM.json` and the D5-G1 evidence.
+5. ELF symbol resolver
+----------------------
+The GTP adapter in Bcore/pine-core/src/main/cpp/utils/elf_img.cpp and
+elf_img.h is GPL-3.0-only. It uses the MIT-licensed ShadowHook 1.1.1
+helpers backed by xDL 2.2.0 (https://github.com/hexhacking/xDL).
+The SandHook/Pine implementation under the Anti 996 License Version 1.0
+(Draft) is not distributed in GTP Runtime.
 
-6. Translation rule pack
-------------------------
-File: assets/rulepacks/mushoku-chronicle.zh-cn.menu.json
-License: CC-BY-SA-4.0
-The deterministic Japanese-to-Simplified-Chinese menu mappings are maintained
-by the GTP community. Preserve attribution and the share-alike license notice.
-License reference: https://creativecommons.org/licenses/by-sa/4.0/
+6. Game translations
+--------------------
+游戏译包与 APK 分开发行。jp.gree_ent.mushoku 简体中文译包中的社区译文及
+译文字效修改由 GTP community 维护，采用 CC-BY-SA-4.0，须署名并相同方式共享：
+https://creativecommons.org/licenses/by-sa/4.0/
+游戏原文、原画及商标归各自权利人所有，不适用上述社区译文许可。
+详见译包内的 NOTICE、packs/jp.gree_ent.mushoku/pack/NOTICE 和
+docs/translation-pack-format.md。
 
 7. GTP-authored local pages
 ---------------------------
@@ -108,36 +104,94 @@ Files:
 - assets/web/user-protocol/index.html
 - assets/web/user-protocol/protocol.html
 
-These pages are project-authored GPLv3 source assets. They contain no bundled
-JavaScript, Web fonts, remote images, or inherited commercial service terms.
-The WebView is configured for local static content with JavaScript and network
-loads disabled.
+These pages are project-authored GPL-3.0-only source assets.
 
-Resolved release gates
-----------------------
-D5-G2: upstream empty.jar and its unused Java/JNI/cache initialization chain
-were removed after source reference review. Core tests, arm64 debug/release
-builds, ordinary fixture, and D4 translation regressions passed.
+8. Embedded microG virtual package set
+---------------------------------------
+Components:
+- assets/microg/com.google.android.gms-250932030.apk
+- assets/microg/com.android.vending-84022630.apk
+- assets/microg/LICENSE.txt
+- assets/microg/NOTICE.txt
+- assets/microg/bundle.json
 
-D5-G3: upstream junit.jar and its unused copy/cache path were removed after
-proving there was no executable consumer. Core tests and arm64 debug/release
-builds passed.
+Source: https://github.com/microg/GmsCore
+Release: https://github.com/microg/GmsCore/releases/tag/v0.3.15.250932
+Tag: v0.3.15.250932
+Commit: 352f2d72fa52c6c3c4fdd79d575a071a0da72ad1
+License: Apache License 2.0
+Copyright 2013-2025 microG Project Team.
 
-D5-G4: eight unknown-provenance fonts were replaced by Android system
-Typeface families. The inherited commercial Web bundle was replaced by the
-four GTP-authored local pages listed above. Android16 ordinary-fixture and D4
-translation regressions passed.
+The two embedded APKs are unmodified upstream release assets. Their package
+names, versions and SHA-256 digests are in assets/microg/bundle.json.
+RELEASE_ASSET_MANIFEST.json also lists the upstream download URLs. The full
+Apache License 2.0 text and microG notice accompany the APKs in assets/microg/.
 
-Excluded from release payloads
-------------------------------
-Host Google APKs, target game APKs, keystores, signing keys, tokens,
-local.properties, generated build directories, private upgrade/signing tools,
-upstream empty.jar and junit.jar, upstream bundled fonts, and the inherited
-commercial Web bundle are not part of the release payload.
+9. miuix 与 Compose 宿主界面
+---------------------------
+Miuix core、ui、preference、icons、blur、shader、squircle、nav 八个模块采用
+v0.9.4 固定源码，见 vendor/miuix/。GTP 提供 Android 构建入口。
+来源：https://github.com/compose-miuix-ui/miuix/tree/39c40f99844227b853f0049a0933b1f3ae6c00ba
+Copyright 2025-2026 compose-miuix-ui contributors；Apache-2.0，全文见
+vendor/miuix/LICENSE。
 
-Known release limitations
--------------------------
-D3 preserves the real license-reporting error, empty Play Games account and
-sign-in-required result; the project does not claim LICENSED, Play ownership,
-account authorization or Integrity. D5-G6 remains environment-blocked until a
-second real game input is available; fixtures do not substitute for it.
+宿主界面改编自 InstallerX Revived 26.09.8ede272，保留 GPL-3.0-only 文件头。
+Copyright (C) 2023-2026 iamr0s, InstallerX Revived contributors
+https://github.com/wxxsfxyzm/InstallerX-Revived/tree/8ede27250d04b73631b59464724c240378406cdd
+液态玻璃底栏参考 compose-miuix-ui 的 IosLiquidGlassNavigationBar 示例
+（Apache-2.0）及 KernelSU 的以下改动（Copyright (C) KernelSU contributors）：
+https://github.com/tiann/KernelSU/commit/f261dc4a3dc3f137ebbf38cd1fcbd06d2858c494
+Lens.kt、Vibrancy.kt、CombinedBackdrop.kt、InnerShadow.kt 另保留
+Kyant0/AndroidLiquidGlass 的 Apache-2.0 来源声明：
+https://github.com/Kyant0/AndroidLiquidGlass
+
+AndroidX Compose、Material 3、Activity、Lifecycle、Core 和 Graphics Path
+采用各自发布物的 Apache-2.0。
+
+10. Android Hidden API Bypass
+----------------------------
+组件：org.lsposed.hiddenapibypass:hiddenapibypass:6.1
+来源：https://github.com/LSPosed/AndroidHiddenApiBypass
+固定制品：https://repo.maven.apache.org/maven2/org/lsposed/hiddenapibypass/hiddenapibypass/6.1/
+许可证：Apache License 2.0；Copyright 2021-2025 LSPosed。
+作为 Maven 直接依赖使用。
+完整 Apache License 2.0 文本随 assets/microg/LICENSE.txt 分发；
+该路径不改变此组件的 LSPosed 来源与版权归属。
+
+11. MaterialKolor 与其余运行依赖
+--------------------------------
+组件：com.materialkolor:material-kolor:5.0.1、
+com.materialkolor:material-color-utilities-android:5.0.1
+来源：https://github.com/jordond/MaterialKolor/tree/5.0.1
+许可证原文：https://github.com/jordond/MaterialKolor/blob/5.0.1/LICENSE
+相同 MIT 声明的上游出处：
+https://github.com/jordond/MaterialKolor/tree/4.1.1
+https://github.com/jordond/MaterialKolor/blob/4.1.1/LICENSE
+
+MIT License
+
+Copyright (c) 2025 Jordon de Hoog
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+BlackReflection core、Guava ListenableFuture、Poko annotations、JSpecify、
+JetBrains annotations、Kotlin 和 AndroidX 的 Apache-2.0 声明见各组件的发布
+POM 及其父 POM。Material Components、MonetCompat、Commons Compress 等依赖的
+声明见 app/build.gradle。RELEASE_SBOM.spdx.json 区分上游构建输入和 APK 实际文件；
+RELEASE_ASSET_MANIFEST.json 列出实际文件的大小及 SHA-256。

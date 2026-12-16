@@ -8,6 +8,7 @@ import black.android.app.BRContextImplKitkat;
 import black.android.content.BRContentResolver;
 import com.hello.sandbox.SandBoxCore;
 import com.hello.sandbox.app.BActivityThread;
+import com.hello.sandbox.fake.service.IUserManagerProxy;
 import io.github.community.gtp.provider.GuestSessionRef;
 
 /** Created by Milk on 3/31/21. * ∧＿∧ (`･ω･∥ 丶　つ０ しーＪ 此处无Bug */
@@ -74,6 +75,10 @@ public class ContextCompat {
       BRContextImplKitkat.get(context)._set_mOpPackageName(SandBoxCore.getHostPkg());
       BRContentResolver.get(context.getContentResolver())
           ._set_mPackageName(SandBoxCore.getHostPkg());
+      // Contexts created before hook installation may retain the original UserManager binder.
+      if (SandBoxCore.get().isBlackProcess() || SandBoxCore.get().isServerProcess()) {
+        IUserManagerProxy.rebindUserManager(context);
+      }
 
     } catch (Exception e) {
       e.printStackTrace();

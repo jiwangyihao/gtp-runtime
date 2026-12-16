@@ -90,6 +90,10 @@ public class BNotificationManager extends BlackManager<IBNotificationManagerServ
     }
   }
 
+  public void cancelAllNotifications() throws RemoteException {
+    getService().cancelAllNotifications();
+  }
+
   public List<NotificationChannel> getNotificationChannels(String packageName) {
     try {
       return getService().getNotificationChannels(packageName, BActivityThread.getUserId());

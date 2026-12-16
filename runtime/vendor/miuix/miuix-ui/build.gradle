@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: Apache-2.0
+// GTP Android build entry; upstream source is fixed at 39c40f99844227b853f0049a0933b1f3ae6c00ba.
+plugins {
+    id 'com.android.kotlin.multiplatform.library'
+    id 'org.jetbrains.kotlin.multiplatform'
+    id 'org.jetbrains.kotlin.plugin.compose'
+}
+apply from: '../android-library.gradle'
+kotlin.sourceSets.commonMain.dependencies { api project(':miuix-core'); api project(':miuix-squircle'); implementation 'androidx.navigationevent:navigationevent-compose:1.1.2'; implementation 'org.jetbrains.compose.material3:material3-window-size-class:1.12.0-alpha03'; implementation 'com.materialkolor:material-color-utilities:5.0.1' }

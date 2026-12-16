@@ -59,7 +59,7 @@ H0 **通过**。它只证明 loader/作用域机制成立，不证明文本 Hook
 
 ### 5.3 持久化证据
 
-- [`../experiments/root-lsposed-h0-h1-evidence.json`](../experiments/root-lsposed-h0-h1-evidence.json)
+- [`../experiments/root-lsposed-h0-h1-evidence.json`](https://github.com/jiwangyihao/gtp-runtime/blob/v0.1.0/docs/experiments/root-lsposed-h0-h1-evidence.json)
 
 ## 6. H1 验证记录
 
@@ -86,10 +86,10 @@ H1 **在 B 安装归因条件下通过**。该结论是 Hook 轨加载/恢复机
 
 ### 6.4 持久化证据
 
-- [`../experiments/h1-b-installer-attribution-evidence.json`](../experiments/h1-b-installer-attribution-evidence.json)
-- [`../experiments/h1-b-lsposed-scope-evidence.json`](../experiments/h1-b-lsposed-scope-evidence.json)
-- [`../experiments/h1-b-resume-evidence.json`](../experiments/h1-b-resume-evidence.json)
-- [`../experiments/root-lsposed-h0-h1-evidence.json`](../experiments/root-lsposed-h0-h1-evidence.json)
+- [`../experiments/h1-b-installer-attribution-evidence.json`](https://github.com/jiwangyihao/gtp-runtime/blob/v0.1.0/docs/experiments/h1-b-installer-attribution-evidence.json)
+- [`../experiments/h1-b-lsposed-scope-evidence.json`](https://github.com/jiwangyihao/gtp-runtime/blob/v0.1.0/docs/experiments/h1-b-lsposed-scope-evidence.json)
+- [`../experiments/h1-b-resume-evidence.json`](https://github.com/jiwangyihao/gtp-runtime/blob/v0.1.0/docs/experiments/h1-b-resume-evidence.json)
+- [`../experiments/root-lsposed-h0-h1-evidence.json`](https://github.com/jiwangyihao/gtp-runtime/blob/v0.1.0/docs/experiments/root-lsposed-h0-h1-evidence.json)
 
 三份 B 条件证据只保存复核结论所需的脱敏字段，并各自记录原始捕获文件名、SHA-256、字节数、来源边界和局限。原始设备捕获不进入公开仓库。
 
@@ -127,7 +127,7 @@ H1 **在 B 安装归因条件下通过**。该结论是 Hook 轨加载/恢复机
 - 客观实机证据确认目标 `UnityPlayerActivity` 已进入战斗界面；
 - 用户直接反馈“打开玩了，感觉基本上功能都是正常的”，该内容单列为主观环境观察；
 - 自动 MENU 点击受强制教程遮罩影响，未确认菜单面板打开，不判定菜单自动化通过；
-- 完整记录见 [`../experiments/p01-environment-observation-20260814.json`](../experiments/p01-environment-observation-20260814.json) 和 [`../experiments/p01-menu-operation-20260814.json`](../experiments/p01-menu-operation-20260814.json)。
+- 完整记录见 [`../experiments/p01-environment-observation-20260814.json`](https://github.com/jiwangyihao/gtp-runtime/blob/v0.1.0/docs/experiments/p01-environment-observation-20260814.json) 和 [`../experiments/p01-menu-operation-20260814.json`](https://github.com/jiwangyihao/gtp-runtime/blob/v0.1.0/docs/experiments/p01-menu-operation-20260814.json)。
 
 这些观察用于安排正式开发优先级，不是 H0/H1 的通过条件，也不扩大 Hook 轨前置结论。
 
@@ -151,4 +151,4 @@ APK、设备类型、安装归因、探针或 Hook Runtime 版本变化时新增
 - [`root-lsposed-il2cpp.md`](root-lsposed-il2cpp.md)
 - [`gms-detection-contracts.md`](gms-detection-contracts.md)
 - [`container-modifications.md`](container-modifications.md)
-- [`../experiments/root-lsposed-h0-h1-evidence.json`](../experiments/root-lsposed-h0-h1-evidence.json)
+- [`../experiments/root-lsposed-h0-h1-evidence.json`](https://github.com/jiwangyihao/gtp-runtime/blob/v0.1.0/docs/experiments/root-lsposed-h0-h1-evidence.json)

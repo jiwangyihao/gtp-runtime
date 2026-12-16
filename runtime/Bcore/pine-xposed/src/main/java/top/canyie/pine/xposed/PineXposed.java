@@ -35,28 +35,17 @@ public final class PineXposed {
 
   private PineXposed() {}
 
-  public static void loadModule(String module) {
-    loadModule(new File(module));
-  }
-
-  public static void loadModule(File module) {
-    loadModule(module, false);
-  }
-
-  public static void loadModule(File module, boolean startsSystemServer) {
-    if (!module.exists()) {
-      Log.e(TAG, "  File " + module + " does not exist");
-      return;
-    }
+  public static int loadModule(File module, String librarySearchPath) {
+    if (!module.isFile()) throw new IllegalArgumentException("Module APK is missing: " + module);
     ClassLoader initCl = PineXposed.class.getClassLoader();
     String modulePath = module.getAbsolutePath();
-    ModuleClassLoader mcl = new ModuleClassLoader(modulePath, initCl);
-    loadOpenedModule(modulePath, mcl, startsSystemServer);
+    ModuleClassLoader mcl = new ModuleClassLoader(modulePath, librarySearchPath, initCl);
+    return loadOpenedModule(modulePath, mcl, false);
   }
 
-  public static void loadOpenedModule(
+  public static int loadOpenedModule(
       String modulePath, ClassLoader mcl, boolean startsSystemServer) {
-    if (!checkModule(mcl)) return;
+    if (!checkModule(mcl)) return 0;
     InputStream initIs;
     try {
       final String filename = "assets/xposed_init";
@@ -70,15 +59,16 @@ public final class PineXposed {
       if (initIs == null) {
         Log.e(TAG, "  Failed to load module " + modulePath);
         Log.e(TAG, "  assets/xposed_init not found in the module APK");
-        return;
+        return 0;
       }
     } catch (IOException e) {
       Log.e(TAG, "  Failed to load module " + modulePath);
       Log.e(TAG, "  Cannot open assets/xposed_init in the module APK", e);
-      return;
+      return 0;
     }
 
     BufferedReader xposedInitReader = new BufferedReader(new InputStreamReader(initIs));
+    int loadedCallbacks = 0;
     try {
       String className;
       while ((className = xposedInitReader.readLine()) != null) {
@@ -112,6 +102,7 @@ public final class PineXposed {
 
           ExtHandler extHandler = sExtHandler;
           if (extHandler != null) extHandler.handle(callback);
+          loadedCallbacks++;
         } catch (Throwable e) {
           Log.e(
               TAG,
@@ -125,6 +116,7 @@ public final class PineXposed {
     } finally {
       closeQuietly(xposedInitReader);
     }
+    return loadedCallbacks;
   }
 
   public static boolean checkModule(ClassLoader mcl) {

@@ -18,7 +18,6 @@ import black.android.app.BRActivity;
 import black.android.app.BRActivityThread;
 import black.android.os.BREnvironment;
 import black.com.cosmos.apm.framework.page.BRActivityLifeCycleHelper$ApplicationInstrumentation;
-import black.dalvik.system.BRBaseDexClassLoader;
 import com.hello.sandbox.SandBoxCore;
 import com.hello.sandbox.app.BActivityThread;
 import com.hello.sandbox.fake.hook.HookManager;
@@ -168,8 +167,6 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
   public Application newApplication(ClassLoader cl, String className, Context context)
       throws InstantiationException, IllegalAccessException, ClassNotFoundException {
     ContextCompat.fix(context);
-    fixSharedLibraryLoaders(cl);
-    BActivityThread.currentActivityThread().loadXposed(context);
     delegateAppClassLoader = context.getClassLoader();
     if (RomUtil.isHuawei()) {
       hookHwEnvironment$UserEnvironment();
@@ -185,15 +182,6 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
     }
   }
 
-  private void fixSharedLibraryLoaders(ClassLoader cl) {
-    try {
-      Object classLoaders =
-          BRBaseDexClassLoader.get(ContextCompat.class.getClassLoader()).sharedLibraryLoaders();
-      BRBaseDexClassLoader.get(cl)._set_sharedLibraryLoaders(classLoaders);
-    } catch (Exception e) {
-      e.printStackTrace();
-    }
-  }
 
   @Override
   public void callActivityOnCreate(

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gtp_library">游戏库</string>
+    <string name="gtp_extensions">扩展</string>
+    <string name="gtp_sources">来源</string>
+    <string name="gtp_settings">设置</string>
+</resources>

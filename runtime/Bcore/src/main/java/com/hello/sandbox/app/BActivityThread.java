@@ -47,7 +47,9 @@ import black.android.app.BRService;
 import black.android.content.BRBroadcastReceiver;
 import black.android.content.BRContentProviderClient;
 import black.android.graphics.BRCompatibility;
+import black.android.security.net.config.BRNetworkSecurityConfigProvider;
 import black.com.android.internal.content.BRReferrerIntent;
+import black.dalvik.system.BRBaseDexClassLoader;
 import black.dalvik.system.BRVMRuntime;
 import com.hello.sandbox.BuildConfig;
 import com.hello.sandbox.SandBoxCore;
@@ -62,7 +64,6 @@ import com.hello.sandbox.core.env.VirtualRuntime;
 import com.hello.sandbox.core.system.user.BUserHandle;
 import com.hello.sandbox.entity.AppConfig;
 import com.hello.sandbox.entity.am.ReceiverData;
-import com.hello.sandbox.entity.pm.PackageInstallation;
 import com.hello.sandbox.runtime.AndroidHookRuntime;
 import com.hello.sandbox.entity.pm.InstalledModule;
 import com.hello.sandbox.fake.delegate.AppInstrumentation;
@@ -77,16 +78,17 @@ import com.hello.sandbox.utils.compat.BuildCompat;
 import com.hello.sandbox.utils.compat.ContextCompat;
 import com.hello.sandbox.utils.compat.StrictModeCompat;
 import java.io.File;
+import java.io.FileInputStream;
+import java.security.MessageDigest;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.security.Security;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
-
-import top.canyie.pine.xposed.PineXposed;
 
 /** Created by Milk on 3/31/21. * ∧＿∧ (`･ω･∥ 丶　つ０ しーＪ 此处无Bug */
 public class BActivityThread extends IBActivityThread.Stub {
@@ -324,6 +326,7 @@ public class BActivityThread extends IBActivityThread.Stub {
 
     Object boundApplication = BRActivityThread.get(SandBoxCore.mainThread()).mBoundApplication();
 
+    AndroidHookRuntime.recoverLegacyResumeArtImage(packageName, processName);
     Context packageContext = createPackageContext(applicationInfo);
     Object loadedApk = BRContextImpl.get(packageContext).mPackageInfo();
     BRLoadedApk.get(loadedApk)._set_mSecurityViolation(false);
@@ -356,14 +359,8 @@ public class BActivityThread extends IBActivityThread.Stub {
     NativeCore.init(Build.VERSION.SDK_INT);
     assert packageContext != null;
     IOCore.get().enableRedirect(packageContext);
-    PackageInstallation hookInstallation =
-        SandBoxCore.getBPackageManager().getPackageInstallation(packageName, BActivityThread.getUserId());
-    if (hookInstallation != null && hookInstallation.officialHookEnabled) {
-      AndroidHookRuntime.startIfSupported();
-    } else {
-      Log.i("GtpHookRuntime", "event=RUNTIME_DISABLED package=" + packageName
-          + " generation=" + BActivityThread.getAppConfig().processGeneration);
-    }
+    // 翻译开关、已选择的翻译包、包声明的身份和受支持引擎在同一入口核验。
+    AndroidHookRuntime.startIfSupported();
 
     AppBindData bindData = new AppBindData();
     bindData.appInfo = applicationInfo;
@@ -393,7 +390,15 @@ public class BActivityThread extends IBActivityThread.Stub {
           }
         });
       }
-      application = BRLoadedApk.get(loadedApk).makeApplication(false, null);
+      ContextCompat.fix(packageContext);
+      // Each guest process uses its APK's trust anchors, pins and cleartext policy.
+      // Do not merge the carrier Application's policy into the guest Application.
+      Security.removeProvider("AndroidNSSP");
+      BRNetworkSecurityConfigProvider.getWithException().install(packageContext);
+      fixSharedLibraryLoaders(packageContext.getClassLoader());
+      // Module registration belongs to this guest bind, not nested newApplication calls.
+      loadXposed(packageContext);
+      application = BRLoadedApk.getWithException(loadedApk).makeApplication(false, null);
       mInitialApplication = application;
       BRActivityThread.get(SandBoxCore.mainThread())._set_mInitialApplication(mInitialApplication);
       ContextCompat.fix(
@@ -511,7 +516,16 @@ public class BActivityThread extends IBActivityThread.Stub {
     }
   }
 
-  public void loadXposed(Context context) {
+  private void fixSharedLibraryLoaders(ClassLoader cl) {
+    try {
+      Object classLoaders =
+          BRBaseDexClassLoader.get(ContextCompat.class.getClassLoader()).sharedLibraryLoaders();
+      BRBaseDexClassLoader.get(cl)._set_sharedLibraryLoaders(classLoaders);
+    } catch (Exception e) {
+      e.printStackTrace();
+    }
+  }
+  private void loadXposed(Context context) {
     String vPackageName = getAppPackageName();
     String vProcessName = getAppProcessName();
     if (!TextUtils.isEmpty(vPackageName)
@@ -523,29 +537,72 @@ public class BActivityThread extends IBActivityThread.Stub {
       boolean isFirstApplication = vPackageName.equals(vProcessName);
 
       List<InstalledModule> installedModules = BXposedManager.get().getInstalledModules();
+      List<InstalledModule> scopedModules = new ArrayList<>();
       for (InstalledModule installedModule : installedModules) {
-        if (!installedModule.enable) {
-          continue;
-        }
-        try {
-          PineXposed.loadModule(new File(installedModule.getApplication().sourceDir));
-        } catch (Throwable e) {
-          e.printStackTrace();
+        if (installedModule.enable && io.github.community.gtp.community.CommunityProtocol.scopeAllows(
+            installedModule.scope, getUserId(), vPackageName)) {
+          scopedModules.add(installedModule);
         }
       }
-      try {
-        PineXposed.onPackageLoad(
-            vPackageName,
-            vProcessName,
-            context.getApplicationInfo(),
-            isFirstApplication,
-            context.getClassLoader());
-      } catch (Throwable ignored) {
+      if (!scopedModules.isEmpty()) {
+        int loadedModules = 0;
+        for (InstalledModule installedModule : scopedModules) {
+          try {
+            ApplicationInfo moduleApp = installedModule.getApplication();
+            if (moduleApp == null) throw new IllegalStateException("模块安装记录缺失");
+            File apk = new File(moduleApp.sourceDir);
+            String identity = moduleIdentity(installedModule.packageName, apk);
+            Log.i("GtpModuleLoader", "event=MODULE_LOAD " + identity
+                + " guest=" + vPackageName + " user=" + getUserId()
+                + " generation=" + getAppConfig().processGeneration);
+            int callbacks = BcoreXposedLoader.loadModule(apk, moduleApp.nativeLibraryDir);
+            loadedModules++;
+            Log.i("GtpModuleLoader", "event=MODULE_LOAD_RESULT " + identity
+                + " callbacks=" + callbacks);
+          } catch (Throwable e) {
+            e.printStackTrace();
+          }
+        }
+        if (loadedModules > 0) {
+          try {
+            BcoreXposedLoader.onPackageLoad(
+                vPackageName,
+                vProcessName,
+                context.getApplicationInfo(),
+                isFirstApplication,
+                context.getClassLoader());
+          } catch (Throwable ignored) {
+          }
+        }
       }
     }
     if (SandBoxCore.get().isHideXposed()) {
       NativeCore.hideXposed();
     }
+  }
+
+  /** 在执行模块代码前记录宿主读取到的 APK 与当前签名证书，不把来源名称当作信任证明。 */
+  private static String moduleIdentity(String packageName, File apk) throws Exception {
+    PackageInfo info = SandBoxCore.getPackageManager().getPackageArchiveInfo(
+        apk.getAbsolutePath(), PackageManager.GET_SIGNATURES | PackageManager.GET_SIGNING_CERTIFICATES);
+    if (info == null || !packageName.equals(info.packageName))
+      throw new IllegalStateException("模块 APK 包名与安装记录不一致");
+    android.content.pm.Signature[] signatures = info.signingInfo == null
+        ? info.signatures : info.signingInfo.getApkContentsSigners();
+    if (signatures == null || signatures.length == 0)
+      throw new IllegalStateException("模块 APK 缺少签名证书");
+    List<String> certs = new ArrayList<>(signatures.length);
+    for (android.content.pm.Signature signature : signatures)
+      certs.add(io.github.community.gtp.community.CommunityProtocol.sha256(signature.toByteArray()));
+    MessageDigest digest = MessageDigest.getInstance("SHA-256");
+    byte[] buffer = new byte[65536];
+    try (FileInputStream input = new FileInputStream(apk)) {
+      int count;
+      while ((count = input.read(buffer)) != -1) digest.update(buffer, 0, count);
+    }
+    StringBuilder sha = new StringBuilder(64);
+    for (byte value : digest.digest()) sha.append(String.format(java.util.Locale.ROOT, "%02x", value & 255));
+    return "modulePackage=" + packageName + " apkSha256=" + sha + " signingCertSha256=" + certs;
   }
 
   @Override
@@ -577,7 +634,7 @@ public class BActivityThread extends IBActivityThread.Stub {
     String[] split = providerInfo.authority.split(";");
     for (String auth : split) {
       ContentProviderClient contentProviderClient =
-          SandBoxCore.getContext().getContentResolver().acquireContentProviderClient(auth);
+          mInitialApplication.getContentResolver().acquireContentProviderClient(auth);
       IInterface iInterface = BRContentProviderClient.get(contentProviderClient).mContentProvider();
       if (iInterface == null) continue;
       return iInterface.asBinder();

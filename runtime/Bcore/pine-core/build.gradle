@@ -1,6 +1,7 @@
 apply plugin: 'com.android.library'
 
 android {
+    namespace 'top.canyie.pine'
     compileSdkVersion rootProject.ext.compileSdkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
     ndkVersion "29.0.13846066"
@@ -8,8 +9,6 @@ android {
     defaultConfig {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles 'consumer-rules.pro'
@@ -18,6 +17,7 @@ android {
             cmake {
                 cFlags '-Wall -Wextra -Werror -fvisibility=hidden -fvisibility-inlines-hidden'
                 cppFlags '-std=c++17 -fno-exceptions -fno-rtti'
+                cppFlags "-ffile-prefix-map=${projectDir.absolutePath}=."
                 // arguments '-DANDROID_STL=none' // built-in libcxx has exception
                 abiFilters 'arm64-v8a'
                 targets 'pine'
@@ -38,12 +38,16 @@ android {
         }
     }
 
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
     buildFeatures {
         prefab true
     }
-    packagingOptions {
-        exclude '**/libshadowhook.so'
-        exclude '**/libshadowhook_nothing.so'
+    packaging {
+        jniLibs.excludes += ['**/libshadowhook.so', '**/libshadowhook_nothing.so']
     }
 
 }

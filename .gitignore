@@ -12,6 +12,9 @@ local.properties
 .cxx/
 .externalNativeBuild/
 
+# Python tools: generated interpreter caches
+__pycache__/
+
 # 本地实验与密钥
 .scratch/
 *.jks

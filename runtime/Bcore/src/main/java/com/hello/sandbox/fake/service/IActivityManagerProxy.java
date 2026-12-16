@@ -21,8 +21,6 @@ import black.android.app.BRActivityManagerOreo;
 import black.android.app.BRComponentOptions;
 import black.android.app.BRLoadedApkReceiverDispatcher;
 import black.android.app.BRLoadedApkReceiverDispatcherInnerReceiver;
-import black.android.app.BRLoadedApkServiceDispatcher;
-import black.android.app.BRLoadedApkServiceDispatcherInnerConnection;
 import black.android.content.BRContentProviderNative;
 import black.android.content.pm.BRUserInfo;
 import black.android.util.BRSingleton;
@@ -120,6 +118,7 @@ public class IActivityManagerProxy extends ClassInvocationStub {
             || auth.equals("telephony")
             || auth.equals("com.huawei.android.launcher.settings")
             || auth.equals("com.hihonor.android.launcher.settings")) {
+          args[getUserIndex()] = SandBoxCore.getHostUserId();
           content = method.invoke(who, args);
           ContentProviderDelegate.update(content, (String) auth);
           return content;
@@ -252,31 +251,9 @@ public class IActivityManagerProxy extends ClassInvocationStub {
     @Override
     protected Object hook(Object who, Method method, Object[] args) throws Throwable {
       MethodParameterUtils.replaceLastAppPkg(args);
+      // Android binds the carrier proxy in its real user; guest routing below keeps userId.
+      args[args.length - 1] = SandBoxCore.getHostUserId();
       Intent intent = (Intent) args[2];
-      if (BuildCompat.isT() && intent != null) {
-        // bindwebview 的 服务 不需要代理 , 类似还需要添加其他机型的适配
-        ComponentName componentName = intent.getComponent();
-        if (componentName != null) {
-          String webviewClass = "org.chromium.content.app.SandboxedProcessService0";
-          String webviewPackage = "com.huawei.webview";
-          if (webviewClass.equals(componentName.getClassName())
-              && webviewPackage.equals(componentName.getPackageName())) {
-            return method.invoke(who, args);
-          }
-        }
-      }
-      if (intent != null) {
-        ComponentName componentName = intent.getComponent();
-        if (componentName != null) {
-          String screenOrientationServiceClass =
-              "com.hello.sandbox.ui.screen.ScreenOrientationService";
-          String hostPackage = SandBoxCore.getHostPkg();
-          if (screenOrientationServiceClass.equals(componentName.getClassName())
-              && hostPackage.equals(componentName.getPackageName())) {
-            return method.invoke(who, args);
-          }
-        }
-      }
       String resolvedType = (String) args[3];
       IServiceConnection connection = (IServiceConnection) args[4];
 
@@ -284,7 +261,16 @@ public class IActivityManagerProxy extends ClassInvocationStub {
       userId = userId == -1 ? BActivityThread.getUserId() : userId;
       ResolveInfo resolveInfo =
           SandBoxCore.getBPackageManager().resolveService(intent, 0, resolvedType, userId);
-      if (resolveInfo != null || AppSystemEnv.isOpenPackage(intent.getComponent())) {
+      if (resolveInfo == null && AppSystemEnv.isOpenPackage(intent.getComponent())) {
+        // Android owns this service, including WebView's isolated renderer instances.
+        // Keep its original connection and instance name; only the host caller/user are projected.
+        return method.invoke(who, args);
+      }
+      if (resolveInfo != null) {
+        if ("bindIsolatedService".equals(method.getName())
+            || "bindServiceInstance".equals(method.getName())) {
+          args[6] = null; // Virtual services use carrier process slots, not Android isolated instances.
+        }
         Intent proxyIntent =
             SandBoxCore.getBActivityManager()
                 .bindService(
@@ -300,12 +286,8 @@ public class IActivityManagerProxy extends ClassInvocationStub {
           }
           IServiceConnection proxy = ServiceConnectionDelegate.createProxy(connection, intent);
           args[4] = proxy;
-
-          WeakReference<?> weakReference =
-              BRLoadedApkServiceDispatcherInnerConnection.get(connection).mDispatcher();
-          if (weakReference != null) {
-            BRLoadedApkServiceDispatcher.get(weakReference.get())._set_mConnection(proxy);
-          }
+          // LoadedApk owns the original ServiceConnection and dispatches callbacks on its
+          // executor. Only the Binder argument is wrapped; UnbindService maps it back.
         }
         if (proxyIntent != null) {
           args[2] = proxyIntent;
@@ -326,14 +308,7 @@ public class IActivityManagerProxy extends ClassInvocationStub {
 
   // 10.0
   @ProxyMethod("bindIsolatedService")
-  public static class BindIsolatedService extends BindService {
-    @Override
-    protected Object beforeHook(Object who, Method method, Object[] args) throws Throwable {
-      // instanceName
-      args[6] = null;
-      return super.beforeHook(who, method, args);
-    }
-  }
+  public static class BindIsolatedService extends BindService {}
 
   @ProxyMethod("unbindService")
   public static class UnbindService extends MethodHook {
@@ -391,7 +366,8 @@ public class IActivityManagerProxy extends ClassInvocationStub {
     @Override
     protected Object hook(Object who, Method method, Object[] args) throws Throwable {
       int type = (int) args[0];
-      Intent[] intents = (Intent[]) args[getIntentsIndex(args)];
+      int intentsIndex = getIntentsIndex(args);
+      Intent[] intents = (Intent[]) args[intentsIndex];
       MethodParameterUtils.replaceFirstAppPkg(args);
 
       for (int i = 0; i < intents.length; i++) {
@@ -408,6 +384,8 @@ public class IActivityManagerProxy extends ClassInvocationStub {
             break;
         }
       }
+      // The system owns the sender in the host Android user; proxy records retain the guest user.
+      args[intentsIndex + 4] = SandBoxCore.getHostUserId();
       IInterface invoke = (IInterface) method.invoke(who, args);
       if (invoke != null) {
         String[] packagesForUid =
@@ -605,6 +583,10 @@ public class IActivityManagerProxy extends ClassInvocationStub {
       if (args[getPermissionIndex()] != null) {
         args[getPermissionIndex()] = null;
       }
+      // registerReceiverWithFeature/registerReceiver end with userId, flags on Android 36.
+      if (args != null && args.length >= 2 && args[args.length - 2] instanceof Integer) {
+        args[args.length - 2] = SandBoxCore.getHostUserId();
+      }
       return method.invoke(who, args);
     }
 
@@ -677,6 +659,19 @@ public class IActivityManagerProxy extends ClassInvocationStub {
       if (permission.equals(Manifest.permission.ACCOUNT_MANAGER)
           || permission.equals(Manifest.permission.SEND_SMS)) {
         return PackageManager.PERMISSION_GRANTED;
+      }
+      return method.invoke(who, args);
+    }
+  }
+
+  @ProxyMethod("checkPermissionForDevice")
+  public static class CheckPermissionForDevice extends MethodHook {
+    @Override
+    protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+      int guestUid = BActivityThread.getBUid();
+      // Android 16: permission, pid, uid, deviceId. The final int is not a UID.
+      if (guestUid > 0 && (int) args[2] == guestUid) {
+        args[2] = SandBoxCore.getHostUid();
       }
       return method.invoke(who, args);
     }

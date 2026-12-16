@@ -11,6 +11,10 @@
 *.so binary
 
 # 原始设备采集与受控上游文件保持字节/格式不变；不放宽 GTP 新代码检查。
+# 下载归档按原始字节记录摘要，不对冻结输入做换行规范化。
+docs/research/aurora-mushoku-1.2.1-download/evidence/** -text
+docs/research/aurora-mushoku-1.2.1-download/source/** -text
+docs/research/aurora-mushoku-1.2.1-download/LICENSES/** -text
 docs/experiments/artifacts/d3-service-binding-and-gms-20260830/instrumentation-background-launch-boundary.txt whitespace=-trailing-space,-space-before-tab,-blank-at-eof
 docs/experiments/artifacts/d3-service-binding-and-gms-20260830/target-activities.txt whitespace=-trailing-space,-space-before-tab,-blank-at-eof
 docs/experiments/artifacts/d3-service-binding-and-gms-20260830/target-logcat.txt whitespace=-trailing-space,-space-before-tab,-blank-at-eof

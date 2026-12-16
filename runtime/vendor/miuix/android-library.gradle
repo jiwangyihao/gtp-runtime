@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: Apache-2.0
+// GTP Android 接线；上游源码固定在 39c40f99844227b853f0049a0933b1f3ae6c00ba。
+group = 'top.yukonga.miuix.kmp'
+version = '0.9.4'
+
+kotlin {
+    android {
+        namespace = 'top.yukonga.miuix.kmp.' + (project.name == 'miuix-icons' ? 'icon' : project.name.substring(6))
+        compileSdk = 37
+        minSdk = project.name == 'miuix-blur' ? 33 : 24
+        buildToolsVersion = rootProject.ext.buildToolsVersion
+    }
+    compilerOptions { freeCompilerArgs.add('-Xcontext-parameters') }
+    sourceSets {
+        commonMain { dependencies { implementation 'org.jetbrains.compose.foundation:foundation:1.12.0' } }
+        androidMain { dependencies { implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.11.0' } }
+    }
+}

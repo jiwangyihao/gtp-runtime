@@ -196,8 +196,8 @@ public class BNotificationManagerService extends IBNotificationManagerService.St
         getNotificationRecord(processByPid.getPackageName(), userId);
     synchronized (notificationRecord.mIds) {
       notificationRecord.mIds.add(notificationId);
+      mRealNotificationManager.notify(notificationId, notification);
     }
-    mRealNotificationManager.notify(notificationId, notification);
   }
 
   @Override
@@ -212,6 +212,23 @@ public class BNotificationManagerService extends IBNotificationManagerService.St
         getNotificationRecord(processByPid.getPackageName(), userId);
     synchronized (notificationRecord.mIds) {
       notificationRecord.mIds.remove(notificationId);
+    }
+  }
+
+  @Override
+  public void cancelAllNotifications() {
+    ProcessRecord caller =
+        BProcessManagerService.get().findProcessByPid(Binder.getCallingPid());
+    if (caller == null) {
+      throw new SecurityException("Notification caller has no guest process");
+    }
+    NotificationRecord record = getNotificationRecord(caller.getPackageName(), caller.userId);
+    // Keep channels and other guests' notifications; never cancel the carrier's entire set.
+    synchronized (record.mIds) {
+      for (Integer id : record.mIds) {
+        mRealNotificationManager.cancel(id);
+      }
+      record.mIds.clear();
     }
   }
 

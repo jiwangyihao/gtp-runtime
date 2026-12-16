@@ -1,3 +1,6 @@
+include ':app-process'
+include ':hidden-api'
+include ':gtp-engine'
 include ':Bcore'
 include ':app'
 include ':Bcore:black-fake'
@@ -6,14 +9,13 @@ include ':Bcore:pine-xposed'
 include ':Bcore:pine-core'
 include ':Bcore:pine-xposed-res'
 include ':android-mirror'
-include ':common'
-include ':xpopup'
-include ':calc'
+include ':community-core'
 include ':provider-lease-core'
 include ':hook-runtime-core'
 include ':translation-core'
 include ':d1-fixture-target'
 include ':d1-fixture-peer'
 include ':d1-harness'
+
 
 rootProject.name = "GtpRuntime"
