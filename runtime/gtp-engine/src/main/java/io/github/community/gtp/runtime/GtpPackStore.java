@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.zip.ZipFile;
@@ -37,14 +38,16 @@ import org.json.JSONObject;
 /** Host-owned byte pins and configuration. Installation facts come from the selected target host. */
 public final class GtpPackStore {
   private static final String TAG = "GtpPackStore";
+  public static final String OFFICIAL_INDEX = PackStoreState.SAMPLE_SOURCE_URL;
   public static final String XPOSED_PREFS_NAME = "gtp_xposed_config_v1";
   public static final String XPOSED_PREFS_KEY_ASSIGNMENTS = "direct_assignments_json";
   public static final String XPOSED_PREFS_KEY_AUTHORITY = "pack_provider_authority";
   public static final String XPOSED_PREFS_KEY_UPDATED_AT = "updated_at";
-  private static final int MAX_ARTIFACT_BYTES = 256 * 1024 * 1024;
+  private static final int MAX_ARTIFACT_BYTES = (int) TranslationPack.MAX_PACK_BYTES;
   private final Context context;
   private final File directory;
   private final PackStoreState configuration;
+  private final PackSources online;
   private final ModuleArtifacts modules;
 
   /** Only explicit executable operations use this port; data-only store instances have no port. */
@@ -72,9 +75,10 @@ public final class GtpPackStore {
     this.modules = modules;
     directory = new File(this.context.getFilesDir(), "gtp-community");
     configuration = new PackStoreState(directory);
+    online = new PackSources(configuration, GtpPackFiles.HTTPS);
   }
 
-  private static JSONObject find(JSONArray rows, String field, String key) throws Exception {
+  static JSONObject find(JSONArray rows, String field, String key) throws Exception {
     if (rows == null) return null;
     for (int i = 0; i < rows.length(); i++) {
       JSONObject row = rows.getJSONObject(i);
@@ -120,6 +124,9 @@ public final class GtpPackStore {
         if (!includeModules && !"translation-pack".equals(entry.optString("type"))) continue;
         JSONObject copy = new JSONObject(entry.toString());
         copy.put("installed", find(savedPins, "key", entry.getString("key")) != null);
+        JSONObject manifest = entry.optJSONObject("manifest");
+        JSONObject artifact = manifest == null ? null : manifest.optJSONObject("artifact");
+        if (artifact != null && artifact.has("byteLength")) copy.put("byteLength", artifact.get("byteLength"));
         available.put(copy);
         count++;
       }
@@ -165,7 +172,7 @@ public final class GtpPackStore {
         .put("missingPins", missing);
   }
 
-  private static JSONObject source(JSONObject state, String id) throws Exception {
+  static JSONObject source(JSONObject state, String id) throws Exception {
     JSONObject source = find(state.getJSONArray("sources"), "id", id);
     if (source == null) throw new IllegalArgumentException("来源不存在");
     return source;
@@ -196,46 +203,21 @@ public final class GtpPackStore {
     });
   }
 
-  public void refreshSource(String id) throws Exception {
-    String url = configuration.access(transaction -> {
-      JSONObject source = source(transaction.state, id);
-      if (!source.optBoolean("enabled")) throw new IllegalStateException("来源已停用");
-      return source.getString("url");
-    });
-    JSONObject index;
-    JSONArray entries;
-    try {
-      byte[] bytes = GtpPackFiles.download(url, CommunityProtocol.MAX_JSON_BYTES);
-      index = CommunityProtocol.json(bytes);
-      entries = CommunityProtocol.index(bytes, url, id, CommunityProtocol.text(index, "name"));
-    } catch (Exception error) {
-      // Subscription URLs and parser excerpts can contain credentials; persist only an error category.
-      String message = "刷新失败（" + error.getClass().getSimpleName() + "），保留上次成功缓存";
-      configuration.access(transaction -> {
-        JSONObject current = find(transaction.state.getJSONArray("sources"), "id", id);
-        if (current != null && current.optBoolean("enabled") && url.equals(current.optString("url"))) {
-          current.put("lastError", message);
-          transaction.save();
-        }
-        return null;
-      });
-      throw new IllegalStateException(message, error);
-    }
-    configuration.access(transaction -> {
-      JSONObject current = source(transaction.state, id);
-      if (!current.optBoolean("enabled") || !url.equals(current.optString("url")))
-        throw new IllegalStateException("刷新期间来源已改变，请重新刷新");
-      current.put("name", CommunityProtocol.text(index, "name")).put("cache", entries)
-          .put("lastSuccess", System.currentTimeMillis()).put("lastError", "");
-      transaction.save();
-      return null;
-    });
+  public static String validateMirrorPrefix(String mirrorPrefix) {
+    return GtpPackFiles.mirrorPrefix(mirrorPrefix);
+  }
+
+  public void refreshSource(String id) throws Exception { refreshSource(id, ""); }
+
+  public void refreshSource(String id, String mirrorPrefix) throws Exception {
+    online.refresh(id, mirrorPrefix);
   }
 
   public void setSourceEnabled(String id, boolean enabled) throws Exception {
     configuration.access(transaction -> {
       JSONObject source = source(transaction.state, id);
       if (enabled && source.optString("url").isEmpty()) throw new IllegalArgumentException("请先补填来源地址");
+      if (source.optBoolean("enabled") != enabled) source.put("cacheRevision", UUID.randomUUID().toString());
       source.put("enabled", enabled);
       transaction.save();
       return null;
@@ -251,38 +233,14 @@ public final class GtpPackStore {
     });
   }
 
-  private JSONObject available(JSONObject state, String key) throws Exception {
-    JSONArray sources = state.getJSONArray("sources");
-    for (int i = 0; i < sources.length(); i++) {
-      JSONObject source = sources.getJSONObject(i);
-      if (!source.optBoolean("enabled")) continue;
-      JSONObject entry = find(source.optJSONArray("cache"), "key", key);
-      if (entry == null) continue;
-      if (!"translation-pack".equals(entry.getString("type"))) requireModules();
-      return entry;
-    }
-    throw new IllegalArgumentException("制品未在启用来源缓存中找到，请刷新来源");
+  public String install(String availableKey) throws Exception {
+    return online.install(availableKey, "", null, modules != null, context.getCacheDir(), this::storeArtifact);
   }
 
-  public String install(String availableKey) throws Exception {
-    JSONObject found = configuration.access(transaction ->
-        new JSONObject(available(transaction.state, availableKey).toString()));
-    File temporary = File.createTempFile("gtp-download-", ".tmp", context.getCacheDir());
-    try {
-      try (FileOutputStream output = new FileOutputStream(temporary)) {
-        GtpPackFiles.download(found.getString("url"), MAX_ARTIFACT_BYTES, output);
-        output.getFD().sync();
-      }
-      return configuration.access(transaction -> {
-        JSONObject current = available(transaction.state, availableKey);
-        if (!found.getString("sha256").equals(current.getString("sha256"))
-            || !found.getString("url").equals(current.getString("url")))
-          throw new IllegalStateException("下载期间来源制品已改变，请重新选择");
-        return storeArtifact(transaction, temporary, new JSONObject(current.toString()), current.optString("name"));
-      });
-    } finally {
-      GtpPackFiles.remove(temporary);
-    }
+  /** Like local import, this never selects a pin or invokes the executable module adapter. */
+  public String importArtifact(String availableKey, String mirrorPrefix, PackDownload download) throws Exception {
+    return online.install(availableKey, mirrorPrefix, Objects.requireNonNull(download), false,
+        context.getCacheDir(), this::storeArtifact);
   }
 
   private static void validateArchiveBytes(byte[] bytes) {
@@ -290,7 +248,7 @@ public final class GtpPackStore {
       throw new IllegalArgumentException("请选择不超过256 MiB的翻译包 ZIP 或受支持的模块 APK");
   }
 
-  private ModuleArtifacts requireModules() {
+  private static ModuleArtifacts requireModules(ModuleArtifacts modules) {
     if (modules == null) throw new IllegalArgumentException("此入口只接受纯数据翻译包，模块请使用模块管理入口");
     return modules;
   }
@@ -316,7 +274,7 @@ public final class GtpPackStore {
         CommunityProtocol.packMetadata(entry, manifest);
         return entry;
       }
-      JSONObject manifest = requireModules().inspect(temporary, displayName);
+      JSONObject manifest = requireModules(modules).inspect(temporary, displayName);
       return CommunityProtocol.entry(manifest, source, origin, sha, false)
           .put("modulePackage", manifest.getString("modulePackage"));
     } finally {
@@ -343,6 +301,13 @@ public final class GtpPackStore {
 
   private String storeArtifact(PackStoreState.Transaction transaction, File temporary,
       JSONObject entry, String displayName) throws Exception {
+    String key = storeArtifact(transaction, temporary, entry, displayName, directory, modules);
+    if (transaction.saved) syncXposedConfigLocked(transaction.state);
+    return key;
+  }
+
+  static String storeArtifact(PackStoreState.Transaction transaction, File temporary,
+      JSONObject entry, String displayName, File directory, ModuleArtifacts modules) throws Exception {
     JSONObject state = transaction.state;
     String sha = GtpPackFiles.sha256(temporary);
     if (entry.has("sha256") && !sha.equals(entry.getString("sha256")))
@@ -351,51 +316,76 @@ public final class GtpPackStore {
     if (entry.has("type") && !type.equals(entry.getString("type")))
       throw new IllegalArgumentException("来源清单与制品类型不一致");
     entry.put("type", type).put("sha256", sha);
-    File destination;
-    if ("translation-pack".equals(type)) {
-      TranslationPack pack = TranslationPack.extract(temporary, new File(directory, "packs"), sha);
-      JSONObject manifest = pack.manifest();
-      if (!entry.has("id")) entry = CommunityProtocol.entry(packArtifact(manifest),
-          entry.getString("sourceId"), entry.getString("sourceName"), sha, false);
-      TargetInstallationInfo.declaredProfile(manifest.getJSONObject("target"));
-      CommunityProtocol.packMetadata(entry, manifest);
-      StoredTranslationPacks.verifyEntry(entry, manifest);
-      destination = new File(new File(directory, "packs"), sha + ".zip");
-    } else {
-      ModuleArtifacts adapter = requireModules();
-      JSONObject metadata = adapter.inspect(temporary, displayName);
-      if (!entry.has("id")) entry = CommunityProtocol.entry(metadata,
-          entry.getString("sourceId"), entry.getString("sourceName"), sha, false);
-      entry.put("modulePackage", metadata.getString("modulePackage"));
-      File artifacts = new File(directory, "artifacts");
-      if (!artifacts.isDirectory() && !artifacts.mkdirs()) throw new IllegalStateException("无法创建制品目录");
-      destination = new File(artifacts, sha + ".apk");
-      if (destination.exists() && !sha.equals(GtpPackFiles.sha256(destination)))
-        throw new IllegalArgumentException("已存制品摘要不匹配");
-      adapter.install(temporary, entry, state.getJSONArray("installed"));
-      if (!destination.exists() && !temporary.renameTo(destination)) throw new IllegalStateException("制品原子提交失败");
+    File directoryCreated = null, zipCreated = null;
+    try {
+      File destination;
+      if ("translation-pack".equals(type)) {
+        File packs = new File(directory, "packs"), extracted = new File(packs, sha);
+        destination = new File(packs, sha + ".zip");
+        boolean hadDirectory = Files.exists(extracted.toPath(), LinkOption.NOFOLLOW_LINKS);
+        boolean hadZip = Files.exists(destination.toPath(), LinkOption.NOFOLLOW_LINKS);
+        TranslationPack pack = TranslationPack.extract(temporary, packs, sha);
+        if (!hadDirectory) directoryCreated = extracted;
+        if (!hadZip) zipCreated = destination;
+        JSONObject manifest = pack.manifest();
+        boolean online = entry.has("id");
+        if (!online) entry = CommunityProtocol.entry(packArtifact(manifest),
+            entry.getString("sourceId"), entry.getString("sourceName"), sha, false);
+        TargetInstallationInfo.declaredProfile(manifest.getJSONObject("target"));
+        // packMetadata replaces targetConstraints. Authenticate the index claim before that happens.
+        StoredTranslationPacks.verifyEntry(entry, manifest);
+        if (online) {
+          JSONArray installed = state.getJSONArray("installed");
+          for (int i = 0; i < installed.length(); i++) {
+            JSONObject pin = installed.getJSONObject(i);
+            if (!type.equals(pin.optString("type")) || !sha.equals(pin.optString("sha256"))
+                || !entry.getString("id").equals(pin.optString("id"))
+                || !entry.getString("version").equals(pin.optString("version"))) continue;
+            // extract() already authenticated the existing ZIP and all its extracted members.
+            StoredTranslationPacks.verifyEntry(pin, manifest);
+            return pin.getString("key");
+          }
+        }
+        CommunityProtocol.packMetadata(entry, manifest);
+      } else {
+        ModuleArtifacts adapter = requireModules(modules);
+        JSONObject metadata = adapter.inspect(temporary, displayName);
+        if (!entry.has("id")) entry = CommunityProtocol.entry(metadata,
+            entry.getString("sourceId"), entry.getString("sourceName"), sha, false);
+        entry.put("modulePackage", metadata.getString("modulePackage"));
+        File artifacts = new File(directory, "artifacts");
+        if (!artifacts.isDirectory() && !artifacts.mkdirs()) throw new IllegalStateException("无法创建制品目录");
+        destination = new File(artifacts, sha + ".apk");
+        if (destination.exists() && !sha.equals(GtpPackFiles.sha256(destination)))
+          throw new IllegalArgumentException("已存制品摘要不匹配");
+        adapter.install(temporary, entry, state.getJSONArray("installed"));
+        if (!destination.exists() && !temporary.renameTo(destination)) throw new IllegalStateException("制品原子提交失败");
+      }
+      entry.put("file", destination.getName()).put("installed", true);
+      entry.remove("url");
+      entry.remove("manifest");
+      JSONArray retained = without(state.getJSONArray("installed"), "key", entry.getString("key"));
+      if ("module".equals(type)) retained = without(retained, "modulePackage", entry.getString("modulePackage"));
+      state.put("installed", retained.put(entry));
+      JSONArray restored = state.optJSONArray("restoredPins");
+      if (restored != null) state.put("restoredPins", without(restored, "key", entry.getString("key")));
+      transaction.save();
+    } catch (Exception failure) {
+      if (directoryCreated != null) GtpPackFiles.remove(directoryCreated);
+      if (zipCreated != null) GtpPackFiles.remove(zipCreated);
+      throw failure;
     }
-    entry.put("file", destination.getName()).put("installed", true);
-    entry.remove("url");
-    entry.remove("manifest");
-    JSONArray retained = without(state.getJSONArray("installed"), "key", entry.getString("key"));
-    if ("module".equals(type)) retained = without(retained, "modulePackage", entry.getString("modulePackage"));
-    state.put("installed", retained.put(entry));
-    JSONArray restored = state.optJSONArray("restoredPins");
-    if (restored != null) state.put("restoredPins", without(restored, "key", entry.getString("key")));
-    transaction.save();
-    syncXposedConfigLocked(state);
     return entry.getString("key");
   }
 
   public void removeArtifact(String installedKey) throws Exception {
     configuration.access(transaction -> {
       JSONObject state = transaction.state, entry = find(state.getJSONArray("installed"), "key", installedKey);
-      if (entry == null && installedKey.startsWith("legacy-pm:")) entry = requireModules().findInstalled(installedKey);
+      if (entry == null && installedKey.startsWith("legacy-pm:")) entry = requireModules(modules).findInstalled(installedKey);
       boolean missing = entry == null;
       if (entry == null) entry = find(state.optJSONArray("restoredPins"), "key", installedKey);
       if (entry == null) throw new IllegalArgumentException("未安装或缺失指定pin: " + installedKey);
-      if (!"translation-pack".equals(entry.getString("type"))) requireModules();
+      if (!"translation-pack".equals(entry.getString("type"))) requireModules(modules);
       CommunityProtocol.removeArtifactPin(state, installedKey);
       if (!missing && "module".equals(entry.getString("type"))) modules.remove(entry);
       transaction.save();

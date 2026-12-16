@@ -44,7 +44,7 @@ java -classpath gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapp
 
 ## 调试翻译加载
 
-1. 导入 ZIP 后，在目标游戏详情保存「翻译包选择与顺序」并开启对应模式的翻译。保存和启动时都会检查目标包名、签名、版本、可选的构建标识及引擎兼容性。
+1. 在「扩展 → 在线译包」下载安装，或导入本地 ZIP。在游戏详情保存「翻译包选择与顺序」并开启对应模式的翻译。保存和启动时都会检查目标包名、签名、版本、可选的构建标识及引擎兼容性。
 2. 虚拟环境中，在同一空间停止并重新启动游戏。直连时，LSPosed 作用域只勾选目标游戏，点「立即同步 Xposed 配置」，强行停止原版游戏后重新启动。无需为检查激活标记扩大作用域。
 3. 核对游戏内的目标文字或图片。宿主的模块激活标记不能证明游戏已加载译包。可在「设置」中导出诊断，提交前移除个人信息。
 
@@ -64,10 +64,11 @@ java -classpath gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapp
 
 ## 运行测试
 
-在 `runtime` 目录下运行引擎与核心模块的本地单元测试：
+在 `runtime` 目录下运行应用、引擎与核心模块的 JVM 单元测试。第一行覆盖在线选源、版本识别、下载取消、完整性校验和双模式选包：
 
 ```sh
-bash gradlew :gtp-engine:test :translation-core:test :community-core:test :hook-runtime-core:test :provider-lease-core:test
+bash gradlew :app:testSandBox64DebugUnitTest :gtp-engine:testDebugUnitTest :community-core:test
+bash gradlew :translation-core:test :hook-runtime-core:test :provider-lease-core:test
 ```
 
 如需构建容器集成测试夹具：

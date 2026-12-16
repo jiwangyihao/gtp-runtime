@@ -3,7 +3,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""从 GTP Runtime v0.2.0 发布目录生成清单、签名身份及 SPDX 2.3 SBOM。需要 apksigner 和 aapt2。"""
+"""从 GTP Runtime 发布目录生成清单、签名身份及 SPDX 2.3 SBOM。需要 apksigner 和 aapt2。"""
 
 import argparse
 from datetime import datetime, timezone
@@ -19,12 +19,12 @@ from zipfile import BadZipFile, ZipFile
 
 
 REPOSITORY = 'https://github.com/jiwangyihao/gtp-runtime'
-VERSION = '0.2.0'
+VERSION = '0.2.1'
 TAG = f'v{VERSION}'
 RELEASE = f'{REPOSITORY}/releases/tag/{TAG}'
 DOWNLOAD = f'{REPOSITORY}/releases/download/{TAG}/'
 APP_ID = 'top.jwyihao.gtp.runtime'
-CODE = 3
+CODE = 4
 SDK = 36
 ABI = 'arm64-v8a'
 APK = f'gtp-runtime-{VERSION}-{ABI}.apk'

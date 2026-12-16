@@ -1,22 +1,36 @@
 # GTP Runtime
 
-GTP Runtime 为 Android 游戏实时加载社区翻译包，不修改或重签原版游戏。**v0.2.0（版本码 3）** 适用于 **Android 16（API 36）· `arm64-v8a`**。可在免 Root 虚拟空间中运行游戏，也可用 LSPosed 直连系统里安装的原版游戏。
+**安装 GTP Runtime 后，直接在「扩展 → 在线译包」一键下载官方翻译包。** 无需另找 ZIP，也不需要修改或重签游戏。支持免 Root 虚拟空间与 Root / LSPosed 直连。
 
-## 下载
+## [下载 GTP Runtime v0.2.1（APK）](https://github.com/jiwangyihao/gtp-runtime/releases/download/v0.2.1/gtp-runtime-0.2.1-arm64-v8a.apk)
 
-- [安装 GTP Runtime v0.2.0（APK）](https://github.com/jiwangyihao/gtp-runtime/releases/download/v0.2.0/gtp-runtime-0.2.0-arm64-v8a.apk)
-- [下载《无职转生》1.4.3 简体中文全量包 2026.12.16.5（ZIP）](https://github.com/jiwangyihao/gtp-runtime/releases/download/v0.2.0/mushoku-chronicle.zh-cn-2026.12.16.5-1.4.3.zip)
-- [SHA256SUMS 校验清单](https://github.com/jiwangyihao/gtp-runtime/releases/download/v0.2.0/SHA256SUMS) · [发布说明与签名证书](https://github.com/jiwangyihao/gtp-runtime/releases/tag/v0.2.0)
+Android 16（API 36）起，`arm64-v8a`。**v0.2.0 用户可直接覆盖升级**，无需卸载或清除数据。 [发布说明](https://github.com/jiwangyihao/gtp-runtime/releases/tag/v0.2.1) · [校验清单](https://github.com/jiwangyihao/gtp-runtime/releases/download/v0.2.1/SHA256SUMS)
 
 > **已安装 v0.1.0？先保留旧版和原虚拟空间。** v0.2.0 更换了签名证书，不能直接覆盖安装。请先按游戏提供的方式备份或转移进度，确认可以恢复。GTP 的配置导出**不含游戏存档**。未确认能恢复前，请勿卸载旧版或清除数据。
 
 ## 安装与更新
 
-1. 准备原版《无职转生》1.4.3（`jp.gree_ent.mushoku`）。下载上面的 APK 和 ZIP，对照校验清单核对两份文件的 SHA-256。安装 GTP Runtime，**ZIP 不要解压**。
-2. 打开 GTP 的「扩展」→「导入本地翻译包 ZIP」，选择 ZIP，核对版本 `2026.12.16.5` 后点「确认安装」。**导入不会自动选用或开启翻译。**
-3. 在「游戏库」顶部选一种模式。两种模式用同一份 ZIP，不需要额外的游戏翻译模块；如曾启用旧翻译模块，请先停用。切换模式不会迁移存档。
+1. 准备日服原版《无职转生》1.4.3（`jp.gree_ent.mushoku`），安装 GTP Runtime。
+2. 打开「扩展 → 在线译包」，选择「官方来源」，找到简体中文全量包 `2026.12.16.5`，点「下载并安装」。可以随时取消下载；完成后 GTP 按索引核验 SHA-256，再校验包内文件和目标版本。已有相同译包会显示「已安装」。
+3. 到「游戏库」选一种模式，在游戏详情中**选用**译包、保存并开启翻译，按下面的步骤冷启动游戏。两种模式共用已下载的译包，不需要额外的翻译模块；切换模式不会迁移存档。
 
 **只更新译包时**，从第 2 步开始。`.5` 是全量包，无需叠加旧包。在对应游戏的「翻译包选择与顺序」中移除旧版选择，添加 `.5` 并保存。旧 ZIP 可保留。按下方对应模式重新冷启动游戏。
+
+![在扩展页刷新官方来源，查看适用的游戏版本和已安装状态](docs/images/online-packs.png)
+
+<details>
+<summary>查看下载进度和取消操作的平板实屏</summary>
+
+![已导入相同译包时，重新下载校验不会改变已选版本](docs/images/online-download.png)
+
+</details>
+
+### 切换来源与离线安装
+
+- 在「在线译包」点「切换 / 添加来源 · 设置镜像」，选择已启用的来源，或填写可信的 HTTPS 社区索引 URL。默认使用 [GitHub 最新发行版](https://github.com/jiwangyihao/gtp-runtime/releases/latest/download/index.json)；网络不可达时尝试[仓库索引](packs/index.json)和 GitHub API。刷新失败时保留上一次列表。
+- 若官方 ZIP 连接失败且尚未写入数据，应用可通过 GitHub API 查找同一发行版的文件，核对下载地址、大小和 SHA-256。支持分段传输的官方大包会在本次下载中补传中断区间，最后仍核验整个文件。取消或校验失败不会替换已选译包。
+- 直连较慢时，可填写信任的 HTTPS 镜像前缀。镜像会收到请求并能提供索引和文件，只使用可信服务。清空前缀即可恢复直连。
+- 离线备选：[下载 `.5` 全量 ZIP](https://github.com/jiwangyihao/gtp-runtime/releases/download/v0.2.1/mushoku-chronicle.zh-cn-2026.12.16.5-1.4.3.zip)，在「扩展 → 导入本地翻译包 ZIP」中导入，不要解压。已有同一份 ZIP 不必重复导入。
 
 ### 免 Root 虚拟环境模式
 

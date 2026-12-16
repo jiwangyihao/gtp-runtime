@@ -1,24 +1,24 @@
 {
   "schema": "gtp.release-asset-manifest.v2",
-  "generatedAt": "2026-12-16T14:20:52Z",
+  "generatedAt": "2026-12-16T15:52:50Z",
   "source": {
     "repository": "https://github.com/jiwangyihao/gtp-runtime",
-    "tag": "v0.2.0",
-    "releaseUrl": "https://github.com/jiwangyihao/gtp-runtime/releases/tag/v0.2.0"
+    "tag": "v0.2.1",
+    "releaseUrl": "https://github.com/jiwangyihao/gtp-runtime/releases/tag/v0.2.1"
   },
   "assets": [
     {
-      "path": "gtp-runtime-0.2.0-arm64-v8a.apk",
-      "url": "https://github.com/jiwangyihao/gtp-runtime/releases/download/v0.2.0/gtp-runtime-0.2.0-arm64-v8a.apk",
-      "size": 126897094,
-      "sha256": "18f81fab1b78432e3c1cc17af1ef5cdc66b3f1ab2df58130514ed4c0a0f24bf4",
-      "sha1": "50ac5b238b36ea82cd27bbfa3e67f0d6b62a9c79",
+      "path": "gtp-runtime-0.2.1-arm64-v8a.apk",
+      "url": "https://github.com/jiwangyihao/gtp-runtime/releases/download/v0.2.1/gtp-runtime-0.2.1-arm64-v8a.apk",
+      "size": 126946246,
+      "sha256": "89be309e5c2fdb3f0cac50312e8bd2fe425ecaafe5e619f478209f3707f98c6a",
+      "sha1": "36dde4713d7842e94a4c53c1c6a35aa1ad23944b",
       "memberCount": 973,
       "fileMemberCount": 973
     },
     {
       "path": "mushoku-chronicle.zh-cn-2026.12.16.5-1.4.3.zip",
-      "url": "https://github.com/jiwangyihao/gtp-runtime/releases/download/v0.2.0/mushoku-chronicle.zh-cn-2026.12.16.5-1.4.3.zip",
+      "url": "https://github.com/jiwangyihao/gtp-runtime/releases/download/v0.2.1/mushoku-chronicle.zh-cn-2026.12.16.5-1.4.3.zip",
       "size": 85245021,
       "sha256": "2031e25496af235b11c75f0efefbbef2c2f3954d9273e3bec93fe6b07ee4a3c6",
       "sha1": "afbb55afbd0428449b9bc5521fc9689ad1c74e64",
@@ -27,7 +27,7 @@
     },
     {
       "path": "gtp-runtime-release-cert.pem",
-      "url": "https://github.com/jiwangyihao/gtp-runtime/releases/download/v0.2.0/gtp-runtime-release-cert.pem",
+      "url": "https://github.com/jiwangyihao/gtp-runtime/releases/download/v0.2.1/gtp-runtime-release-cert.pem",
       "size": 1895,
       "sha256": "813b4539f182bf2377ebf25f0bb4d85f369d2d8face70fa67f0b3f3327b4f358"
     }
@@ -133,8 +133,8 @@
     {
       "artifactPath": "AndroidManifest.xml",
       "size": 135364,
-      "sha256": "393eed0c35b0a70174d400696efcb5cdbe238abc3f1b8529f3c2ecd51ad4c96c",
-      "sha1": "5d5a1af24a9a9a33718fa62b5eb0d0e8b146fa2f",
+      "sha256": "a3be5eaff87bfdd0dd8dba983879f58a10481244ea81f5ad45cdcac9ce7af4ef",
+      "sha1": "3b096fec6296b5cae5a18e401d816f5c11b8becc",
       "license": "NOASSERTION"
     },
     {
@@ -909,9 +909,9 @@
     },
     {
       "artifactPath": "META-INF/app.kotlin_module",
-      "size": 10342,
-      "sha256": "12d6082b8fc130a3d10ff62bbb5e09a882591b4889c341c238a1b0dc95833aa2",
-      "sha1": "192282ce2fa647d5eac2657fc478700db556fb6e",
+      "size": 10378,
+      "sha256": "3aeee23de12a8236dcd44744433b4f06026da343d184cfc16621e4663d5e6b66",
+      "sha1": "26d37726f39d89559c4a8bc527eeadbd1ec0f9f4",
       "license": "NOASSERTION"
     },
     {
@@ -1560,16 +1560,16 @@
     },
     {
       "artifactPath": "assets/dexopt/baseline.prof",
-      "size": 7592,
-      "sha256": "6fbb2a1982b1e98863372063f1cc1ec2c765d54b355726c03124dd6d0feb7424",
-      "sha1": "53c6b076b8f588f935f70971db4be75d007d830b",
+      "size": 7641,
+      "sha256": "230593ce02073ae90b60385ec481a6717a5b59888c688635cc120a4b02d1f356",
+      "sha1": "bc233f86ebc5db11bae3a248bd3aa94b6ed50677",
       "license": "NOASSERTION"
     },
     {
       "artifactPath": "assets/dexopt/baseline.profm",
-      "size": 1609,
-      "sha256": "c63a4c3d4848df6eaa2c41ed16d77efd870fb704d7b2c0b3559dd0ad97d8c5dc",
-      "sha1": "dd4b7cbe50816f551688ce4f4a18dbef1aeb10fe",
+      "size": 1604,
+      "sha256": "e278336b5fa7a627a7309ae1f8a053f8022932da7715dc09f76e3eab4bc2b014",
+      "sha1": "122f1e3da62983f94eb9614213adac5d5530fd3a",
       "license": "NOASSERTION"
     },
     {
@@ -1651,16 +1651,16 @@
     },
     {
       "artifactPath": "classes.dex",
-      "size": 13936320,
-      "sha256": "dd38f9806e1805b6438bc692e0777cfc42f9e582472e6089d7defa11fd60b6e4",
-      "sha1": "6a923a358f544050f2fe8b79fbbc3a85029e3ba7",
+      "size": 13975424,
+      "sha256": "7af27b418267945ccd131fa1aaaffa5eb5e25903bcdeeeb8e146ed36a0160478",
+      "sha1": "0301fb46de07c7c5b9050480febbfdef22a22fc3",
       "license": "NOASSERTION"
     },
     {
       "artifactPath": "classes2.dex",
-      "size": 2868288,
-      "sha256": "7e18904070214e50fb282b1f81fda88ae550dad1ae86e708431223c0576198b3",
-      "sha1": "e227b7f3dc1ecbd9bccfdebb701b19d57a180088",
+      "size": 2888960,
+      "sha256": "57d3a66eeef5e21efa24a4c02a9f541335dfe038ffa313ac0692a63e1697868d",
+      "sha1": "f46ffb55e14449393fe629cf8600d0f6e0ee83e2",
       "license": "NOASSERTION"
     },
     {
@@ -1736,22 +1736,22 @@
     {
       "artifactPath": "lib/arm64-v8a/libgtp_engine.so",
       "size": 747120,
-      "sha256": "75019057c81e08e5dcb2c387cacf2f64edec6e259385d14201d8e86872440be5",
-      "sha1": "566acceffd4c3be026b238139332de0cb1b68adc",
+      "sha256": "2a703563eafe500039f380ff69fdabf4eb98a9a73a592e60765d0776aff53497",
+      "sha1": "0f16698dbc42f2dcab69b20b029b08c0e35048c5",
       "license": "NOASSERTION"
     },
     {
       "artifactPath": "lib/arm64-v8a/libpine.so",
       "size": 406472,
-      "sha256": "5b554f038243e7af8e1a92434bc8991aa166c43194dd940c3923c3f23fd480a1",
-      "sha1": "de71b9d444057f73b90cd2b6100ac8448182462f",
+      "sha256": "f5a260d319ba594140db00e728025341661c0ef17afb11b0dbd8bc39f0e7e0c9",
+      "sha1": "07b29e37255f1c1db48aa763605c9326529f56a4",
       "license": "NOASSERTION"
     },
     {
       "artifactPath": "lib/arm64-v8a/libsandbox.so",
       "size": 253744,
-      "sha256": "62c8c055ef00e92d81c471ef35fa0f49d03e70d3072e35904e652c0212435789",
-      "sha1": "45cd6f913bda86143e312ce2cbc1820283d7cc12",
+      "sha256": "bcd46072024b3f75630ed354fc39e65ddeac8182852db05afff836ecbbd87975",
+      "sha1": "0ca51c693723edaf6fe9e39ca5b9113fb008039d",
       "license": "NOASSERTION"
     },
     {

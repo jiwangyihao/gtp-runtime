@@ -107,6 +107,8 @@ data class GtpArtifact(
     val moduleEnabled: Boolean = false,
     val scope: List<String> = emptyList(),
     val pendingScope: List<String>? = null,
+    val targetVersion: String = "",
+    val byteLength: Long = 0,
 )
 
 data class GtpRestorePreview(

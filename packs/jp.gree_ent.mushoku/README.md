@@ -2,11 +2,11 @@
 
 **2026.12.16.5** 是面向原版《无职转生》**1.4.3**（`jp.gree_ent.mushoku`，版本码 `1001483`）的简体中文全量包。包含剧情与说话人、系统菜单、角色和技能数据、部分界面与活动图片，以及游戏内网页译文。
 
-[下载全量 ZIP](https://github.com/jiwangyihao/gtp-runtime/releases/download/v0.2.0/mushoku-chronicle.zh-cn-2026.12.16.5-1.4.3.zip) · [SHA256SUMS](https://github.com/jiwangyihao/gtp-runtime/releases/download/v0.2.0/SHA256SUMS) · [译包索引](../index.json) · [GTP Runtime 安装与升级指南](../../README.md)
+[GTP Runtime 安装与升级指南](../../README.md) · [译包索引](../index.json) · [离线全量 ZIP](https://github.com/jiwangyihao/gtp-runtime/releases/download/v0.2.1/mushoku-chronicle.zh-cn-2026.12.16.5-1.4.3.zip) · [SHA256SUMS](https://github.com/jiwangyihao/gtp-runtime/releases/download/v0.2.1/SHA256SUMS)
 
 ## 使用与更新
 
-1. 安装 GTP Runtime v0.2.0。核对 ZIP 的 SHA-256 后，直接在「扩展」中导入并确认安装，不要解压。译包只含数据，不含游戏或可执行模块。
+1. 安装 GTP Runtime v0.2.1，在「扩展 → 在线译包 → 官方来源」点击「下载并安装」或「更新」。下载完成后会核验 SHA-256。也可从「导入本地翻译包 ZIP」选择已下载的文件，无需解压。
 2. 在「游戏库」打开对应游戏的「翻译包选择与顺序」，移除旧版选择，只添加 `2026.12.16.5`，点「保存」。无需先装旧包，也无需删除已导入的旧 ZIP。若用过独立的旧翻译模块，请先停用。
 3. **免 Root**：在导入游戏的虚拟空间开启「游戏翻译」，停止游戏后从该空间启动。**直连**：在 LSPosed 中启用 GTP Runtime，作用域只选原版游戏；开启「直连模式游戏翻译」并同步 Xposed 配置，强行停止原版游戏后重新启动。
 

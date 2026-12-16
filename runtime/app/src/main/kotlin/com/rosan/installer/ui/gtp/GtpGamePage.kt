@@ -148,7 +148,7 @@ private fun gtpTranslationDescription(game: GtpGame): String = when {
     else -> "已选翻译包尚未安装或目标不匹配，暂不加载翻译。可调整选择或取回固定版本；开关选择会保留，启动时仍会复核兼容性。"
 }
 
-internal const val gtpNoPackSelection = "尚未选择翻译包。APK 不内置游戏翻译；请在“来源”页刷新“官方示例来源”，手动安装适用的翻译包后在此选择，也可使用其他来源或本地 ZIP。"
+internal const val gtpNoPackSelection = "尚未选择翻译包。打开「扩展 → 在线译包」下载并安装，或导入本地 ZIP，然后回到这里选择翻译包。"
 
 private fun gtpPacksDescription(game: GtpGame, state: GtpHostState): String =
     if (game.packKeys.isEmpty()) gtpNoPackSelection else game.packKeys.mapIndexed { index, key ->

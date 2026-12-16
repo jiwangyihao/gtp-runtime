@@ -59,7 +59,7 @@ private fun MiuixSourcesPage(state: GtpHostState, useBlur: Boolean, title: Strin
             verticalArrangement = Arrangement.spacedBy(12.dp), overscrollEffect = null) {
             item { Card {
                 BasicComponent(title = "新增 HTTPS 来源", summary = "添加你信任的完整 HTTPS 索引地址；不设官方源白名单", enabled = !state.busy && !state.loading, onClick = onAdd)
-                BasicComponent(title = "来源与缓存", summary = "APK 不内置游戏翻译。已预配置“官方示例来源”，需手动刷新并安装翻译包；不会自动安装或启用。各来源数据能力相同，刷新失败保留上次缓存。")
+                BasicComponent(title = "来源与缓存", summary = "在「扩展 → 在线译包」切换来源、刷新列表或下载译包。刷新失败时保留上次列表，已选译包不变。")
                 BasicComponent(title = "读取状态", summary = gtpLoadingStatus(state))
             } }
             items(state.sources, key = { it.id }) { source -> Card {
@@ -87,7 +87,7 @@ private fun MaterialSourcesPage(state: GtpHostState, useBlur: Boolean, title: St
             contentPadding = PaddingValues(16.dp) + inner + outerPadding + safe, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item { SegmentedColumn(title = "来源管理") {
                 item { BaseWidget(title = "新增 HTTPS 来源", description = "添加你信任的完整 HTTPS 索引地址；不设官方源白名单", iconPlaceholder = false, enabled = !state.busy && !state.loading, onClick = onAdd) }
-                item { BaseWidget(title = "来源与缓存", description = "APK 不内置游戏翻译。已预配置“官方示例来源”，需手动刷新并安装翻译包；不会自动安装或启用。各来源数据能力相同，刷新失败保留上次缓存。", iconPlaceholder = false) }
+                item { BaseWidget(title = "来源与缓存", description = "在「扩展 → 在线译包」切换来源、刷新列表或下载译包。刷新失败时保留上次列表，已选译包不变。", iconPlaceholder = false) }
                 item { BaseWidget(title = "读取状态", description = gtpLoadingStatus(state), iconPlaceholder = false) }
             } }
             items(state.sources, key = { it.id }) { source -> SegmentedColumn {

@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rosan.installer.domain.settings.repository.AppSettingsRepository
+import io.github.community.gtp.runtime.PackDownload
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +25,10 @@ class GtpHostViewModel(context: Context, settings: AppSettingsRepository) : View
     val state: StateFlow<GtpHostState> = mutableState.asStateFlow()
     private val mutex = Mutex()
     private var bootstrapChecked = false
+    private val mutableOnline = MutableStateFlow(repository.onlinePreferences())
+    val online: StateFlow<GtpOnlineState> = mutableOnline.asStateFlow()
+    private var activeDownload: PackDownload? = null
+    private var requestedSource: String? = null
 
     init { refresh() }
 
@@ -137,6 +142,103 @@ class GtpHostViewModel(context: Context, settings: AppSettingsRepository) : View
         val selected = keys.toList()
         command("模块作用域已确认，下次游戏启动生效") { repository.setModuleScope(packageName, selected) }
     }
+    fun ensureOnlinePacks() {
+        val source = gtpOnlineSource(state.value, online.value) ?: return
+        if (requestedSource != source.id && state.value.consentAccepted) refreshOnlinePacks()
+    }
+
+    fun refreshOnlinePacks() {
+        val source = gtpOnlineSource(state.value, online.value) ?: return
+        onlineCommand {
+            requestedSource = source.id
+            withContext(Dispatchers.IO) { repository.packs.refreshSource(source.id, online.value.mirrorPrefix) }
+            "译包列表已刷新"
+        }
+    }
+
+    fun configureOnlineSource(sourceId: String, customUrl: String, mirrorPrefix: String) = onlineCommand {
+        val chosen = withContext(Dispatchers.IO) { repository.chooseOnlineSource(sourceId, customUrl, mirrorPrefix) }
+        requestedSource = chosen.sourceId
+        mutableOnline.value = chosen.copy(refreshing = true)
+        withContext(Dispatchers.IO) { repository.packs.refreshSource(chosen.sourceId, chosen.mirrorPrefix) }
+        "译包列表已刷新"
+    }
+
+    fun downloadTranslation(key: String) {
+        val selected = gtpOnlineSource(state.value, online.value) ?: return
+        val row = state.value.available.firstOrNull {
+            it.key == key && it.sourceId == selected.id && it.type == "translation-pack"
+        } ?: return
+        val installed = gtpOnlineStatus(row, state.value.installed) == GtpOnlineStatus.INSTALLED
+        onlineCommand(GtpTransfer(key, total = row.byteLength)) {
+            var lastUpdate = 0L
+            val transfer = PackDownload { received, total ->
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (received < 0 || received == total || now - lastUpdate >= 100) {
+                    lastUpdate = now
+                    mutableOnline.update { current ->
+                        val progress = current.progress ?: return@update current
+                        current.copy(progress = if (received < 0) progress.copy(verifying = true)
+                            else progress.copy(received = received, total = total.takeIf { it > 0 } ?: row.byteLength))
+                    }
+                }
+            }
+            activeDownload = transfer
+            withContext(Dispatchers.IO) { repository.packs.importArtifact(key, online.value.mirrorPrefix, transfer) }
+            if (installed) "已重新下载，SHA-256 校验通过，保留原选用状态"
+            else "已安装 ${row.version}，请在游戏详情中选用并重启游戏"
+        }
+    }
+
+    fun cancelTranslationDownload() {
+        if (activeDownload?.cancel() == true) mutableOnline.update { it.copy(progress = it.progress?.copy(cancelling = true)) }
+    }
+
+    override fun onCleared() {
+        activeDownload?.cancel()
+        super.onCleared()
+    }
+
+    // Keep network waits outside the local command lock. The store rechecks the cached pin at commit.
+    private fun onlineCommand(progress: GtpTransfer? = null, action: suspend () -> String) {
+        val current = online.value
+        if (current.refreshing || current.progress != null || !state.value.consentAccepted) return
+        mutableOnline.value = current.copy(refreshing = progress == null, progress = progress, notice = "", error = "")
+        viewModelScope.launch {
+            try {
+                repository.requireConsent()
+                val message = action()
+                mutex.withLock { withContext(Dispatchers.IO) { refreshSnapshot() } }
+                mutableOnline.update { it.copy(notice = message) }
+            } catch (cancelled: CancellationException) {
+                mutableOnline.update { it.copy(notice = "已取消下载，原有译包保持不变") }
+                throw cancelled
+            } catch (failure: Exception) {
+                val reason = when {
+                    progress == null && failure is IllegalStateException && failure.cause != null ->
+                        "刷新失败（${failure.cause?.javaClass?.simpleName}），已保留上次列表。请检查网络或切换来源。"
+                    failure is java.net.URISyntaxException -> "请输入有效的 HTTPS 地址"
+                    failure is java.net.SocketTimeoutException -> "连接超时，请检查网络或设置可信镜像"
+                    failure is java.net.UnknownHostException -> "无法连接下载来源，请检查网络或设置可信镜像"
+                    failure is javax.net.ssl.SSLException -> "无法建立安全连接，请检查系统时间和下载来源"
+                    failure is java.io.IOException -> "网络或文件读写失败，请检查连接与可用空间后重试"
+                    failure is IllegalArgumentException || failure is IllegalStateException ->
+                        failure.message.orEmpty().replace(Regex("https?://\\S+"), "[来源地址]").take(160)
+                    else -> "来源或译包格式不正确，请检查来源后重试"
+                }
+                mutableOnline.update { it.copy(error = reason.ifBlank { "操作失败，请重试" }) }
+                if (progress == null) {
+                    try { mutex.withLock { withContext(Dispatchers.IO) { refreshSnapshot() } } }
+                    catch (cancelled: CancellationException) { throw cancelled }
+                    catch (refreshFailure: Exception) { failure.addSuppressed(refreshFailure) }
+                }
+            } finally {
+                activeDownload = null
+                mutableOnline.update { it.copy(refreshing = false, progress = null) }
+            }
+        }
+    }
+
     fun addSource(url: String) = command("已添加来源；手动刷新后浏览制品") { repository.packs.addSource(url) }
     fun supplySourceUrl(id: String, url: String) = command("地址已补填，来源仍停用；启用和刷新须手动操作") {
         repository.packs.supplySourceUrl(id, url)

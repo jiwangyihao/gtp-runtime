@@ -53,6 +53,36 @@ internal class GtpHostRepository(private val context: Context) {
         check(consentPreferences.edit().putBoolean("has_show_privacy_policy_dlg", false).commit()) { "无法保存使用同意状态" }
     }
     fun requireConsent() = check(consentAccepted()) { "请先阅读并同意使用说明" }
+
+    fun onlinePreferences() = GtpOnlineState(
+        sourceId = hostPreferences.getString("onlineSourceId", null).orEmpty(),
+        mirrorPrefix = hostPreferences.getString("onlineMirrorPrefix", null).orEmpty(),
+    )
+
+    fun chooseOnlineSource(sourceId: String, customUrl: String, mirrorPrefix: String): GtpOnlineState {
+        val prefix = GtpPackStore.validateMirrorPrefix(mirrorPrefix)
+        val url = customUrl.trim().takeIf { it.isNotEmpty() }?.let { CommunityProtocol.https(it) }
+        fun findSource() = packs.snapshot().getJSONArray("sources").objects().firstOrNull {
+            if (url == null) it.getString("id") == sourceId else it.optString("url") == url
+        }
+        var source = findSource()
+        if (source == null && url != null) {
+            if (prefix.isNotEmpty()) require(CommunityProtocol.exportableUrl(url)) { "带凭据的地址不可使用镜像" }
+            packs.addSource(url)
+            source = findSource()
+        }
+        val selected = requireNotNull(source) { "请先选择或添加来源" }
+        if (url == GtpPackStore.OFFICIAL_INDEX && !selected.optBoolean("enabled")) {
+            packs.setSourceEnabled(selected.getString("id"), true)
+        } else check(selected.optBoolean("enabled") && !selected.optBoolean("requiresUrl")) { "请先在来源页启用该来源" }
+        if (prefix.isNotEmpty()) require(CommunityProtocol.exportableUrl(selected.getString("url"))) { "带凭据的地址不可使用镜像" }
+        val id = selected.getString("id")
+        check(hostPreferences.edit().putString("onlineSourceId", id).putString("onlineMirrorPrefix", prefix).commit()) {
+            "无法保存译包来源"
+        }
+        return GtpOnlineState(sourceId = id, mirrorPrefix = prefix)
+    }
+
     fun runtimeMode(): GtpRuntimeMode {
         val saved = hostPreferences.getString("runtimeMode", null)
         if (saved != null) {
@@ -162,6 +192,8 @@ internal class GtpHostRepository(private val context: Context) {
         sha256 = row.getString("sha256"), authors = row.optJSONArray("authors")?.strings().orEmpty(),
         license = row.optString("license", "未声明"), description = row.optString("description"),
         homepage = row.optString("homepage"), targets = row.optJSONArray("targetPackages")?.strings().orEmpty(),
+        targetVersion = row.optJSONObject("targetConstraints")?.optString("versionName").orEmpty(),
+        byteLength = row.optJSONObject("manifest")?.optJSONObject("artifact")?.optLong("byteLength") ?: 0L,
         targetConstraints = row.optJSONObject("targetConstraints")?.toString(2)
             ?: row.optJSONObject("manifest")?.optJSONArray("targets")?.toString(2).orEmpty(),
         engine = row.optString("engine"),

@@ -16,7 +16,7 @@ import org.json.JSONObject;
 final class PackStoreState {
   private static final Object PROCESS_LOCK = new Object();
   private static final String SAMPLE_SOURCE_ID = "official-samples";
-  private static final String SAMPLE_SOURCE_URL =
+  static final String SAMPLE_SOURCE_URL =
       "https://raw.githubusercontent.com/jiwangyihao/gtp-runtime/main/packs/index.json";
   private final File directory;
   private final File configuration;
@@ -26,8 +26,9 @@ final class PackStoreState {
 
   final class Transaction {
     final JSONObject state;
+    boolean saved;
     private Transaction(JSONObject state) { this.state = state; }
-    void save() throws Exception { write(state); }
+    void save() throws Exception { write(state); saved = true; }
   }
 
   PackStoreState(File directory) {

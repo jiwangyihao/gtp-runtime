@@ -2,7 +2,7 @@
   "schema": "gtp.community-index/v1",
   "schemaVersion": 1,
   "id": "gtp-official-examples",
-  "name": "官方示例来源",
+  "name": "GTP 官方来源",
   "artifacts": [
     {
       "schema": "gtp.community-artifact/v1",
@@ -30,7 +30,7 @@
         }
       ],
       "artifact": {
-        "url": "https://github.com/jiwangyihao/gtp-runtime/releases/download/v0.2.0/mushoku-chronicle.zh-cn-2026.12.16.5-1.4.3.zip",
+        "url": "https://github.com/jiwangyihao/gtp-runtime/releases/download/v0.2.1/mushoku-chronicle.zh-cn-2026.12.16.5-1.4.3.zip",
         "sha256": "2031e25496af235b11c75f0efefbbef2c2f3954d9273e3bec93fe6b07ee4a3c6",
         "byteLength": 85245021
       },
