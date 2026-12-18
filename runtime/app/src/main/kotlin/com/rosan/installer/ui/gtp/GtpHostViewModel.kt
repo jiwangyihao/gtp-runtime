@@ -17,6 +17,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.function.Supplier
 
 class GtpHostViewModel(context: Context, settings: AppSettingsRepository) : ViewModel() {
     private val repository = GtpHostRepository(context.applicationContext)
@@ -279,4 +281,24 @@ class GtpHostViewModel(context: Context, settings: AppSettingsRepository) : View
         val cause = failure.cause
         if (cause != null && cause.message != failure.message) append("\n").append(cause.javaClass.simpleName).append("：").append(cause.message.orEmpty())
     }.replace(Regex("https?://[^\\s]+"), "[来源地址已隐藏]")
+
+    /** Cold-only model: no normal host constructor, preferences, init refresh, commands or scopes. */
+    class InstallationQuery internal constructor(private val privateDataDir: Supplier<File>) : ViewModel() {
+        private val mutableResult = MutableStateFlow<String?>(null)
+        val result: StateFlow<String?> = mutableResult.asStateFlow()
+
+        fun queryInstallation(userText: String?, packageName: String?): String {
+            val observed = GtpHostRepository.queryInstallation(privateDataDir, userText, packageName).toString()
+            mutableResult.value = observed
+            return observed
+        }
+    }
+
+    companion object {
+        const val INSTALLATION_QUERY_PROCESS_SUFFIX = ":installation_query"
+
+        @JvmStatic
+        fun forInstallationQuery(context: Context): InstallationQuery =
+            InstallationQuery(Supplier { File(context.applicationInfo.dataDir) })
+    }
 }

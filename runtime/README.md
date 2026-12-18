@@ -42,6 +42,12 @@ java -classpath gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapp
 
 运行 `bash gradlew :app:assembleSandBox64Release` 可构建未签名的发布版。应用包名为 `top.jwyihao.gtp.runtime`，调试版使用本机调试证书。签名不同不能覆盖安装；请在独立测试环境中调试，避免影响已有安装和虚拟空间数据。
 
+## 不启动容器的安装查询
+
+从启动器打开独立的「安装只读查询」，手动填写虚拟空间 ID 和完整包名后点击「只读查询」。此入口不进入游戏库、不启动容器，不读取游戏数据、共享安装注册表或翻译包配置；空间 2、负数和超出虚拟 UID 范围的 ID 会在访问记录前拒绝。它与正常游戏库入口互不替代。
+
+返回 `installed` 表示该 tuple 存在正常事务提交的隔离安装记录，包含版本、签名摘要、虚拟 UID、官方 Hook 开关和 generation；仅成功持久化的卸载可返回 `not_installed`。没有隔离记录的旧安装、损坏记录或未提交且写者已退出的事务返回 `unknown`，活跃事务或两次观察版本变化返回 `busy`，均不能解释为未安装。活性由独立写代次的内核租约判断，不靠文件时间或等待时长；读者不持主事务写锁，也不恢复或清理文件。空间删除/重建会使旧代次记录失效。查询不扫描旧共享数据、不自动回填；后续正常安装/升级或开关事务才会维护记录。结果不证明游戏运行、译包加载、许可证或 Integrity。
+
 ## 调试翻译加载
 
 1. 在「扩展 → 在线译包」下载安装，或导入本地 ZIP。在游戏详情保存「翻译包选择与顺序」并开启对应模式的翻译。保存和启动时都会检查目标包名、签名、版本、可选的构建标识及引擎兼容性。
@@ -70,6 +76,14 @@ java -classpath gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapp
 bash gradlew :app:testSandBox64DebugUnitTest :gtp-engine:testDebugUnitTest :community-core:test
 bash gradlew :translation-core:test :hook-runtime-core:test :provider-lease-core:test
 ```
+
+安装查询的隔离读写、真实 PM/Settings 持久化与旧 Binder 删除事务回归可独立离线运行（JDK 21、Android SDK、所列依赖与 Robolectric API 34 镜像须已在本地缓存）：
+
+```sh
+python3 Bcore/tests/run_query_transactions.py
+```
+
+尚未合并用户表改动时，使用 `--user-source-root <实际用户表源码根目录>` 在临时目录组合依赖；驱动记录所用生产源码摘要，不用 PM/Settings 替身。测试仅生成空数据的本地签名夹具，不连接设备。
 
 如需构建容器集成测试夹具：
 

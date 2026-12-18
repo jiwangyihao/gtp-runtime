@@ -45,6 +45,7 @@ interface IBPackageManagerService {
     void uninstallPackage(String packageName);
     void clearPackage(String packageName, int userId);
     void stopPackage(String packageName, int userId);
+    // Reserved legacy transaction: always rejected. Authorized cleanup is Java-only and generation-bound.
     void deleteUser(int userId);
 
     boolean isInstalled(String packageName, int userId);

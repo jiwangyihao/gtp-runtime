@@ -21,6 +21,7 @@ import com.hello.sandbox.fake.frameworks.BXposedManager
 import com.hello.sandbox.app.VirtualContainerBootstrap
 import io.github.community.gtp.runtime.TargetInstallationInfo
 import io.github.community.gtp.runtime.GtpPackStore
+import io.github.community.gtp.runtime.InstallationQueryStore
 import io.github.community.gtp.community.CommunityProtocol
 import io.github.community.gtp.xposed.GtpXposedStatus
 import java.io.ByteArrayOutputStream
@@ -28,6 +29,7 @@ import java.io.File
 import java.io.InputStream
 import java.security.MessageDigest
 import java.util.UUID
+import java.util.function.Supplier
 import org.json.JSONArray
 import org.json.JSONObject
 import org.xmlpull.v1.XmlPullParser
@@ -504,6 +506,23 @@ internal class GtpHostRepository(private val context: Context) {
     }
 
     companion object {
+        /** Independent cold path: validate explicit scope before resolving even the private directory. */
+        fun queryInstallation(privateDataDir: Supplier<File>, userText: String?, packageName: String?): JSONObject {
+            var user = -1
+            try {
+                require(userText != null && userText.matches(Regex("0|[1-9][0-9]{0,4}"))) { "explicit user required" }
+                user = userText.toInt()
+                InstallationQueryStore.validateScope(user, packageName)
+            } catch (invalid: IllegalArgumentException) {
+                return InstallationQueryStore.result("rejected", "invalid_scope", user, packageName, null)
+            }
+            return try {
+                InstallationQueryStore.query(privateDataDir.get(), user, packageName)
+            } catch (unreadable: SecurityException) {
+                InstallationQueryStore.result("unknown", "isolated_record_unreadable", user, packageName, null)
+            }
+        }
+
         fun isManagedPackage(packageName: String): Boolean = packageName in setOf("com.google.android.gms", "com.android.vending", "com.google.android.gsf")
         fun readBounded(input: InputStream, limit: Int): ByteArray {
             val output = ByteArrayOutputStream()

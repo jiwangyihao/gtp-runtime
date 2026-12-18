@@ -24,16 +24,23 @@ public class BUserManager extends BlackManager<IBUserManagerService> {
     try {
       return getService().createUser(userId);
     } catch (RemoteException e) {
-      e.printStackTrace();
+      throw new IllegalStateException("Cannot create virtual user " + userId, e);
     }
-    return null;
   }
 
-  public void deleteUser(int userId) {
+  public void deleteUser(int userId, long expectedCreateTime) {
     try {
-      getService().deleteUser(userId);
+      getService().deleteUser(userId, expectedCreateTime);
     } catch (RemoteException e) {
-      e.printStackTrace();
+      throw new IllegalStateException("Cannot delete virtual user " + userId, e);
+    }
+  }
+
+  public BUserInfo getPendingUserDeletion(int userId) {
+    try {
+      return getService().getPendingUserDeletion(userId);
+    } catch (RemoteException e) {
+      throw new IllegalStateException("Cannot read virtual user deletion receipt " + userId, e);
     }
   }
 

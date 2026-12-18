@@ -271,16 +271,21 @@ public final class CommunityInstrumentation extends Instrumentation {
                 throw new IllegalStateException("createUser returned no matching user");
             if (!(Boolean) serviceCall(users, userInterface, "exists", new Class<?>[]{int.class}, user))
                 throw new IllegalStateException("Created user absent on service readback");
-            if (!registry.edit().putBoolean(registryKey, true).commit())
-                throw new IOException("User created but creation record could not be saved; deletion forbidden");
-            result.put("created", true).put("runnerCreated", true);
+            long generation = created.getClass().getField("createTime").getLong(created);
+            if (generation <= 0) throw new SecurityException("Created user has no deletion generation");
+            if (!registry.edit().putLong(registryKey, generation).commit())
+                throw new IOException("User created but generation record could not be saved; deletion forbidden");
+            result.put("created", true).put("runnerCreated", true).put("generation", generation);
             return;
         }
-        if (!registry.getBoolean(registryKey, false)) throw new SecurityException("User was not created by this runner");
-        if (!exists) {
-            if (!registry.edit().remove(registryKey).commit()) throw new IOException("Cannot revoke stale creation record");
-            throw new SecurityException("Recorded test user no longer exists");
-        }
+        Object recorded = registry.getAll().get(registryKey);
+        if (!(recorded instanceof Long) || (Long) recorded <= 0)
+            throw new SecurityException("User has no generation-bound runner creation record");
+        long generation = (Long) recorded;
+        Object snapshot = serviceCall(users, userInterface,
+                exists ? "getUserInfo" : "getPendingUserDeletion", new Class<?>[]{int.class}, user);
+        if (snapshot == null || snapshot.getClass().getField("createTime").getLong(snapshot) != generation)
+            throw new SecurityException("Runner creation generation is stale");
         JSONArray expectedRows = request.getJSONArray("expectedPackages");
         if (expectedRows.length() == 0) throw new SecurityException("expectedPackages must be nonempty");
         Set<String> expected = new HashSet<>();
@@ -305,12 +310,14 @@ public final class CommunityInstrumentation extends Instrumentation {
             actual.put(pkg);
         }
         result.put("packagesBefore", actual);
-        // Consume authority before deletion so a crash cannot authorize a later reused ID.
-        if (!registry.edit().remove(registryKey).commit()) throw new IOException("Cannot consume harness creation record");
-        call(core, "deleteUser", new Class<?>[]{int.class}, user);
+        // Keep the captured generation on failure: it can only retry this deletion, never a reused ID.
+        call(core, "deleteUser", new Class<?>[]{int.class, long.class}, user, generation);
         boolean remains = (Boolean) serviceCall(users, userInterface, "exists", new Class<?>[]{int.class}, user);
-        result.put("existsAfter", remains);
-        if (remains) throw new IllegalStateException("User still exists after deleteUser; creation authority consumed");
+        result.put("existsAfter", remains).put("generation", generation);
+        if (remains || serviceCall(users, userInterface, "getPendingUserDeletion",
+                new Class<?>[]{int.class}, user) != null)
+            throw new IllegalStateException("User deletion has not completed");
+        if (!registry.edit().remove(registryKey).commit()) throw new IOException("Cannot retire runner creation record");
         result.put("deleted", true);
     }
 

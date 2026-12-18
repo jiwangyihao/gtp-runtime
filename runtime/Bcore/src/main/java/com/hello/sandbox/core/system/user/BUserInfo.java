@@ -8,6 +8,7 @@ public class BUserInfo implements Parcelable {
   public int id;
   public BUserStatus status;
   public String name;
+  /** Persisted creation generation; zero denotes an unmigrated legacy record, not authority. */
   public long createTime;
 
   BUserInfo() {}

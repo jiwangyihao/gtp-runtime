@@ -70,6 +70,17 @@
         tools:targetApi="37">
 
         <activity
+            android:name="io.github.community.gtp.host.GtpInstallationQueryActivity"
+            android:process=":installation_query"
+            android:label="安装只读查询"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
             android:name="com.rosan.installer.ui.activity.SettingsActivity"
             android:exported="true"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"

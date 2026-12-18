@@ -4,6 +4,15 @@ import android.os.Parcel;
 import android.os.Parcelable;
 import android.util.AtomicFile;
 import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
+import java.util.Arrays;
+import java.util.UUID;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -38,6 +47,13 @@ public class BPackageSettings implements Parcelable {
     return new ArrayList<>(userState.keySet());
   }
 
+  void copyUserStateFrom(BPackageSettings source) {
+    for (Map.Entry<Integer, BPackageUserState> entry : source.userState.entrySet()) {
+      userState.put(entry.getKey(), new BPackageUserState(entry.getValue()));
+    }
+    installationOrigins.putAll(source.installationOrigins);
+  }
+
   public void setInstalled(boolean inst, int userId) {
     modifyUserState(userId).installed = inst;
   }
@@ -64,6 +80,16 @@ public class BPackageSettings implements Parcelable {
 
   public void setOfficialHookEnabled(boolean enabled, int userId) {
     modifyUserState(userId).officialHookEnabled = enabled;
+  }
+
+  boolean persistOfficialHookEnabled(boolean enabled, int userId) {
+    BPackageUserState previous = userState.get(userId);
+    boolean previousFlag = previous != null && previous.officialHookEnabled;
+    setOfficialHookEnabled(enabled, userId);
+    if (saveConfirmed()) return true;
+    if (previous == null) userState.remove(userId);
+    else previous.officialHookEnabled = previousFlag;
+    return false;
   }
 
   public void recordInstallation(PackageInstallRequest request, int userId) {
@@ -148,6 +174,23 @@ public class BPackageSettings implements Parcelable {
     installationOrigins.remove(userId);
   }
 
+  boolean removeUserAndSave(int userId, boolean checkedUserDeletion) {
+    BPackageUserState previous = userState.get(userId);
+    boolean hadOrigin = installationOrigins.containsKey(userId);
+    String origin = installationOrigins.get(userId);
+    removeUser(userId);
+    if (checkedUserDeletion) {
+      UserDeletionSaveResult result = saveUserDeletionChecked();
+      if (result == UserDeletionSaveResult.CONFIRMED) return true;
+      // Keep the in-memory raw state aligned with a replacement that already reached the pathname.
+      // The caller still receives failure and must retain its pending deletion credential.
+      if (result == UserDeletionSaveResult.REPLACED_UNCONFIRMED) return false;
+    } else if (saveConfirmed()) return true;
+    if (previous != null) userState.put(userId, previous);
+    if (hadOrigin) installationOrigins.put(userId, origin);
+    return false;
+  }
+
   public BPackageUserState readUserState(int userId) {
     BPackageUserState state = userState.get(userId);
     if (state == null) {
@@ -173,6 +216,58 @@ public class BPackageSettings implements Parcelable {
       userState.put(userId, state);
     }
     return state;
+  }
+
+  private byte[] encodedSettings() {
+    Parcel parcel = Parcel.obtain();
+    try { writeToParcel(parcel, 0); return parcel.marshall(); }
+    finally { parcel.recycle(); }
+  }
+
+  /** Legacy AtomicFile may log a failed finish without throwing. Do not publish unconfirmed bytes. */
+  boolean saveConfirmed() {
+    try {
+      byte[] expected = encodedSettings();
+      if (!save()) return false;
+      Path target = BEnvironment.getPackageConf(pkg.packageName).toPath();
+      if (Files.exists(target.resolveSibling(target.getFileName() + ".bak"))
+          || Files.exists(target.resolveSibling(target.getFileName() + ".new"))
+          || !Arrays.equals(expected, Files.readAllBytes(target))) return false;
+      try (FileChannel file = FileChannel.open(target, StandardOpenOption.READ)) { file.force(true); }
+      try (FileChannel directory = FileChannel.open(target.getParent(), StandardOpenOption.READ)) { directory.force(true); }
+      return true;
+    } catch (IOException | RuntimeException e) { e.printStackTrace(); return false; }
+  }
+
+  private enum UserDeletionSaveResult { NOT_REPLACED, REPLACED_UNCONFIRMED, CONFIRMED }
+
+  /** Used only by whole-user cleanup, before its caller may revoke a pending deletion ticket. */
+  private UserDeletionSaveResult saveUserDeletionChecked() {
+    Path target = BEnvironment.getPackageConf(pkg.packageName).toPath();
+    Path temporary = target.resolveSibling(target.getFileName() + ".next-" + UUID.randomUUID());
+    boolean replaced = false;
+    try {
+      byte[] bytes = encodedSettings();
+      try (FileChannel file = FileChannel.open(temporary, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)) {
+        ByteBuffer buffer = ByteBuffer.wrap(bytes);
+        while (buffer.hasRemaining()) file.write(buffer);
+        file.force(true);
+      }
+      Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+      replaced = true;
+      // A later legacy AtomicFile write must not restore a pre-deletion source record.
+      Files.deleteIfExists(target.resolveSibling(target.getFileName() + ".bak"));
+      Files.deleteIfExists(target.resolveSibling(target.getFileName() + ".new"));
+      try (FileChannel directory = FileChannel.open(target.getParent(), StandardOpenOption.READ)) { directory.force(true); }
+      return UserDeletionSaveResult.CONFIRMED;
+    } catch (IOException | RuntimeException e) {
+      e.printStackTrace();
+      return replaced ? UserDeletionSaveResult.REPLACED_UNCONFIRMED : UserDeletionSaveResult.NOT_REPLACED;
+    }
+    finally {
+      try { Files.deleteIfExists(temporary); }
+      catch (IOException | RuntimeException e) { e.printStackTrace(); }
+    }
   }
 
   public boolean save() {

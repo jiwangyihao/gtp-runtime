@@ -371,8 +371,12 @@ public class SandBoxCore extends ClientConfiguration {
     return BUserManager.get().createUser(userId);
   }
 
-  public void deleteUser(int userId) {
-    BUserManager.get().deleteUser(userId);
+  public void deleteUser(int userId, long expectedCreateTime) {
+    BUserManager.get().deleteUser(userId, expectedCreateTime);
+  }
+
+  public BUserInfo getPendingUserDeletion(int userId) {
+    return BUserManager.get().getPendingUserDeletion(userId);
   }
 
   public List<AppLifecycleCallback> getAppLifecycleCallbacks() {
