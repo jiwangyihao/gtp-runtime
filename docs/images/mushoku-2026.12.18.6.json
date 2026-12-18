@@ -1,0 +1,74 @@
+{
+  "round": "r125",
+  "translationPack": "2026.12.18.6",
+  "variant": "full",
+  "runtimeVersion": "0.2.1",
+  "mode": "Root / Xposed direct",
+  "game": {
+    "packageName": "jp.gree_ent.mushoku",
+    "versionName": "1.4.3",
+    "versionCode": 1001483
+  },
+  "packSha256": "7d488266cb5d17ffa4c70b021d3c54919636a2274da5678670d8146de3878378",
+  "source": "r125 cold-start acceptance original PNGs",
+  "transformed": false,
+  "screenshots": [
+    {
+      "path": "mushoku-selected.png",
+      "originalFile": "01-gtp-selected.png",
+      "utc": "2026-12-18T11:09:51Z",
+      "sha256": "7c77294b39f0c13ff23a7c6600443e00de1175ebd759d1ba8e776e38c6c80a0c",
+      "byteLength": 321473,
+      "width": 3200,
+      "height": 2136
+    },
+    {
+      "path": "mushoku-home.png",
+      "originalFile": "02-home.png",
+      "utc": "2026-12-18T11:13:53Z",
+      "sha256": "75471db618d8427b902a53ee38956e987e36019e5d4e5191d25ef4ef41e14b18",
+      "byteLength": 4670008,
+      "width": 3200,
+      "height": 2136
+    },
+    {
+      "path": "mushoku-home-talk.png",
+      "originalFile": "03-room-or-talk.png",
+      "utc": "2026-12-18T11:14:12Z",
+      "sha256": "5abaacbfe17db159cdaa594bd6011b120baf0db62d010e663bd11ae3d38b20bc",
+      "byteLength": 4732024,
+      "width": 3200,
+      "height": 2136
+    },
+    {
+      "path": "mushoku-summon.png",
+      "originalFile": "04-pools.png",
+      "utc": "2026-12-18T11:15:41Z",
+      "sha256": "fbd663811959a1b6a9e916d588b02448caf650781f9cd8fde7df8d44312260f8",
+      "byteLength": 2972211,
+      "width": 3200,
+      "height": 2136
+    },
+    {
+      "path": "mushoku-five-star.png",
+      "originalFile": "05-five-star.png",
+      "utc": "2026-12-18T11:16:02Z",
+      "sha256": "ee5d7fdf551e59538fce6773b180a770367c03586c8a27c2c06225927f35f2e7",
+      "byteLength": 4223828,
+      "width": 3200,
+      "height": 2136
+    }
+  ],
+  "verified": [
+    "Selected pack version 2026.12.18.6",
+    "13 specified home entries in Chinese",
+    "Chinese home character subtitle",
+    "Chinese pickup and five-star summon screens"
+  ],
+  "limits": [
+    "My Room locked at level 1; not entered",
+    "Co-op requires Rank 8; not entered",
+    "Story and room revisions checked offline, not scene-by-scene in game",
+    "AP, 3D, PICK UP and original game title クロエコ retained"
+  ]
+}
