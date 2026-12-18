@@ -14,6 +14,7 @@ from pathlib import Path
 import re
 import ssl
 import subprocess
+from urllib.parse import unquote, urlsplit
 from uuid import uuid4
 from zipfile import BadZipFile, ZipFile
 
@@ -31,9 +32,7 @@ APK = f'gtp-runtime-{VERSION}-{ABI}.apk'
 CERTIFICATE = 'gtp-runtime-release-cert.pem'
 # Official translation entry in packs/index.json.
 PACK_ID = 'mushoku-chronicle.zh-cn'
-PACK_AUTHORS = ['GTP community']
-PACK_VERSION = '2026.12.16.5'
-PACK = f'{PACK_ID}-{PACK_VERSION}-1.4.3.zip'
+PACK_INDEX = Path(__file__).resolve().parents[2] / 'packs' / 'index.json'
 GPL = 'GPL-3.0-only'
 CC = 'CC-BY-SA-4.0'
 UNKNOWN = 'NOASSERTION'
@@ -122,10 +121,41 @@ def hashes(stream):
     return {'size': size, 'sha256': sha256.hexdigest(), 'sha1': sha1.hexdigest()}
 
 
-def inspect_archive(path, index, licenses):
+def load_pack_index(path):
+    index = json.loads(path.read_text(encoding='utf-8'))
+    if (not isinstance(index, dict) or index.get('schema') != 'gtp.community-index/v1'
+            or index.get('schemaVersion') != 1 or not isinstance(index.get('artifacts'), list)):
+        raise ValueError('译包索引 schema 不符')
+    entries = [entry for entry in index['artifacts'] if isinstance(entry, dict)
+               and entry.get('type') == 'translation-pack' and entry.get('id') == PACK_ID]
+    if len(entries) != 1:
+        raise ValueError('正式索引必须包含唯一的 ' + PACK_ID + ' 译包')
+    entry = entries[0]
+    if entry.get('schema') != 'gtp.community-artifact/v1' or entry.get('schemaVersion') != 1:
+        raise ValueError('译包条目 schema 不符')
+    artifact = entry['artifact']
+    location = urlsplit(artifact['url'])
+    base = REPOSITORY + '/releases/download/'
+    release = artifact['url'].removeprefix(base).split('/')
+    filename = unquote(release[-1])
+    if (not artifact['url'].startswith(base) or len(release) != 2 or unquote(release[0]) in ('', '.', '..')
+            or location.query or location.fragment or not filename.endswith('.zip')
+            or Path(filename).name != filename or '\\' in filename):
+        raise ValueError('译包 URL 必须指向本仓库 Release 的 ZIP 文件')
+    if (not isinstance(entry['version'], str) or not entry['version']
+            or re.fullmatch(r'[0-9a-f]{64}', artifact['sha256']) is None
+            or type(artifact['byteLength']) is not int or artifact['byteLength'] <= 0):
+        raise ValueError('译包索引版本、SHA-256 或大小无效')
+    return entry, filename
+
+
+def inspect_archive(path, index, licenses, url, expected=None):
     members = {}
     with path.open('rb') as source:
-        asset = {'path': path.name, 'url': DOWNLOAD + path.name, **hashes(source)}
+        asset = {'path': path.name, 'url': url, **hashes(source)}
+        if expected is not None and (asset['sha256'] != expected['sha256']
+                                     or asset['size'] != expected['byteLength']):
+            raise ValueError('译包 ZIP 的 SHA-256 或大小与正式索引不符')
         with ZipFile(source) as archive:
             asset['memberCount'] = len(archive.infolist())
             raw = archive.read(index)
@@ -159,17 +189,16 @@ def embedded_packages(bundle, members):
     return result
 
 
-def translation_identity(pack, members):
+def translation_identity(pack, members, entry, filename):
     target = pack['target']
-    if pack['id'] != PACK_ID or pack['authors'] != PACK_AUTHORS:
-        raise ValueError('译包 ID 或署名与正式索引不符')
-    if (pack['version'] != PACK_VERSION or pack['license'] != CC
-            or target['packageName'] != 'jp.gree_ent.mushoku'
-            or target['versionName'] != '1.4.3' or target['versionCode'] != 1001483):
-        raise ValueError('译包版本、许可或目标游戏不符')
+    if any(pack[key] != entry[key] for key in ('id', 'version', 'authors', 'license')):
+        raise ValueError('译包 ID、版本、署名或许可与正式索引不符')
+    if (pack['schema'] != 'gtp.translation-pack/v1' or pack['schemaVersion'] != 1
+            or pack['license'] != CC or target not in entry['targets']):
+        raise ValueError('译包 schema、许可或目标游戏与正式索引不符')
     if pack['files'] != {name: entry['sha256'] for name, entry in members.items() if name != 'pack.json'}:
         raise ValueError('译包成员与 pack.json 的 SHA-256 清单不一致')
-    return {'id': pack['id'], 'version': pack['version'], 'path': PACK,
+    return {'id': pack['id'], 'version': pack['version'], 'path': filename,
             'target': {key: target[key] for key in ('packageName', 'versionName', 'versionCode') if key in target},
             'communityTranslations': {'license': pack['license'], 'attribution': ', '.join(pack['authors'])}}
 
@@ -234,7 +263,7 @@ def sbom(created, apk, payload, embedded, pack, translations, translation):
         relationships.append(relationship(identifier, 'BUILD_DEPENDENCY_OF', app_id))
     return {
         'spdxVersion': 'SPDX-2.3', 'dataLicense': 'CC0-1.0', 'SPDXID': 'SPDXRef-DOCUMENT',
-        'name': f'GTP Runtime {VERSION} and translation pack {PACK_VERSION}',
+        'name': f"GTP Runtime {VERSION} and translation pack {translation['version']}",
         'documentNamespace': f'{REPOSITORY}/spdx/{TAG}/{uuid4()}',
         'creationInfo': {'created': created, 'creators': [f'Tool: release_metadata.py-{VERSION}']},
         'documentDescribes': [app_id, data_id], 'packages': packages, 'files': files,
@@ -242,20 +271,23 @@ def sbom(created, apk, payload, embedded, pack, translations, translation):
     }
 
 
-def generate(directory):
+def generate(directory, pack_index=PACK_INDEX):
+    entry, filename = load_pack_index(pack_index)
+    pack, translations, metadata = inspect_archive(
+        directory / filename, 'pack.json', {}, entry['artifact']['url'], entry['artifact'])
+    translation = translation_identity(metadata, translations, entry, filename)
     pem = (directory / CERTIFICATE).read_bytes()
     der = ssl.PEM_cert_to_DER_cert(pem.decode('ascii'))
     fingerprint = hashlib.sha256(der).hexdigest()
     certificate = {'path': CERTIFICATE, 'url': DOWNLOAD + CERTIFICATE,
                    'size': len(pem), 'sha256': hashlib.sha256(pem).hexdigest()}
     verify_apk(directory / APK, fingerprint)
-    apk, payload, bundle = inspect_archive(directory / APK, 'assets/microg/bundle.json', APK_LICENSES)
+    apk, payload, bundle = inspect_archive(
+        directory / APK, 'assets/microg/bundle.json', APK_LICENSES, DOWNLOAD + APK)
     abis = {name.split('/')[1] for name in payload if name.startswith('lib/') and name.endswith('.so')}
     if abis != {ABI}:
         raise ValueError('APK 原生库 ABI 不符')
     embedded = embedded_packages(bundle, payload)
-    pack, translations, metadata = inspect_archive(directory / PACK, 'pack.json', {})
-    translation = translation_identity(metadata, translations)
     created = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     identity = {
         'schema': 'gtp.release-identity.v2', 'applicationId': APP_ID, 'versionName': VERSION,
@@ -282,9 +314,11 @@ def generate(directory):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', type=Path, help='包含正式 APK、译包 ZIP 和公开证书 PEM 的目录')
+    parser.add_argument('--pack-index', type=Path, default=PACK_INDEX,
+                        help='受信社区索引，默认使用源码仓 packs/index.json；版本、文件名、URL 和摘要均取自该索引')
     args = parser.parse_args()
     try:
-        generate(args.directory)
+        generate(args.directory, args.pack_index)
     except (OSError, ValueError, KeyError, BadZipFile, subprocess.CalledProcessError) as error:
         parser.exit(1, f'{error}\n')
 
