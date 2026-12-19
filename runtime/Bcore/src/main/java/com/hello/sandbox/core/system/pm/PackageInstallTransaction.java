@@ -32,7 +32,7 @@ final class PackageInstallTransaction implements AutoCloseable {
   private boolean moved, published;
 
   PackageInstallTransaction(String name, BPackageSettings installed) throws IOException {
-    if (pendingUninstall(name)) throw new IOException("package removal pending");
+    if (PackageUninstallTransaction.pending(name)) throw new IOException("package removal pending");
     root = BEnvironment.getAppDir(name).toPath();
     if (installed == null) {
       if (!Files.notExists(root, NOFOLLOW_LINKS)) throw new IOException("unscanned package directory");
@@ -129,14 +129,10 @@ final class PackageInstallTransaction implements AutoCloseable {
     }
   }
 
-  private static boolean pendingUninstall(String name) {
-    return !Files.notExists(BEnvironment.getSystemDir().toPath().resolve(name + ".uninstall"), NOFOLLOW_LINKS);
-  }
-
   /** Reclaim only owned names, after reading a confirmed registration. Never promote a leftover. */
   static void recover(String name) {
     try {
-      if (pendingUninstall(name)) return;
+      if (PackageUninstallTransaction.pending(name)) return;
       Path root = BEnvironment.getAppDir(name).toPath();
       Path active = BEnvironment.getPackageGenerationDir(name).toPath();
       CopyExecutor.sync(root);

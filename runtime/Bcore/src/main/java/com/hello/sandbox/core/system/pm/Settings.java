@@ -41,10 +41,12 @@ import java.util.TreeSet;
   private final Map<String, SharedUserSetting> mSharedUsers = SharedUserSetting.sSharedUsers;
   private int mCurrUid = 0;
   private final Object installLock;
+  private final BPackageManagerService service;
 
-  Settings(Object installLock, ComponentResolver components) {
+  Settings(BPackageManagerService service, ComponentResolver components) {
+    this.service = service;
     this.components = components;
-    this.installLock = installLock;
+    this.installLock = service.mInstallLock;
     synchronized (mPackages) {
       loadUidLP();
       SharedUserSetting.loadSharedUsers();
@@ -199,7 +201,8 @@ import java.util.TreeSet;
   }
 
   boolean isUnavailableLP(String name) {
-    return unreadable.contains(name) || (listingFailed && !mPackages.containsKey(name));
+    return unreadable.contains(name) || (listingFailed && !mPackages.containsKey(name))
+        || PackageUninstallTransaction.pending(name);
   }
 
   void requireReadableLP(String name) {
@@ -227,6 +230,7 @@ import java.util.TreeSet;
       Set<String> names = new TreeSet<>();
       synchronized (mPackages) { names.addAll(mPackages.keySet()); }
       try {
+        PackageUninstallTransaction.collectNames(names);
         String[] entries = root.list();
         if (entries != null) Collections.addAll(names, entries);
         else if (!Files.notExists(root.toPath(), LinkOption.NOFOLLOW_LINKS)) {
@@ -254,12 +258,14 @@ import java.util.TreeSet;
     BPackageSettings loaded;
     PackageParser.Package replacement = null;
     try {
+      if (PackageUninstallTransaction.recover(service, packageName, previous)) return;
       Path app = BEnvironment.getAppDir(packageName).toPath();
       if (previous == null && (Files.notExists(app, LinkOption.NOFOLLOW_LINKS)
           || Files.isRegularFile(app, LinkOption.NOFOLLOW_LINKS))) return;
       if (!Files.isDirectory(app, LinkOption.NOFOLLOW_LINKS)) throw new IOException("invalid app directory");
       loaded = BPackageSettings.readPackage(packageName, previous);
       PackageInstallTransaction.checkGeneration(loaded, previous);
+      PackageUninstallTransaction.discardUncommitted(packageName);
       if (loaded.installOption.isFlag(InstallOption.FLAG_SYSTEM)) {
         PackageInfo systemPackage = SandBoxCore.getPackageManager().getPackageInfo(packageName, PackageManager.GET_META_DATA);
         if (systemPackage == null || !packageName.equals(systemPackage.packageName)
@@ -273,6 +279,10 @@ import java.util.TreeSet;
         if (info == null) throw new IOException("application metadata unavailable");
         loaded.pkg.applicationInfo = info;
       }
+    } catch (PackageUninstallTransaction.PendingFailure failure) {
+      // The affected tuple is already masked. Do not invalidate healthy co-owners' facts.
+      Slog.w(TAG, "uninstall deferred: " + packageName + ": " + failure.getCause());
+      return;
     } catch (IOException | PackageManager.NameNotFoundException | RuntimeException failure) {
       synchronized (mPackages) { unreadable.add(packageName); }
       Slog.w(TAG, "package scan deferred: " + packageName + ": " + failure);
@@ -368,11 +378,31 @@ import java.util.TreeSet;
                 : stored.splitCodePaths.toArray(new String[0]));
   }
 
-  public void removePackage(String packageName) {
+  public void removePackage(String packageName) throws IOException {
     synchronized (mPackages) {
-      mPackages.remove(packageName);
-      // Only explicit removal releases the mapping. Cold scan failures are not absence.
-      if (mAppIds.remove(packageName) != null) saveUidLP();
+      // A failed AtomicFile finish can return normally. Do not retire the intent or release
+      // the live UID reservation until the on-disk table actually excludes this package.
+      Integer id = mAppIds.remove(packageName);
+      if (id != null) {
+        Parcel expected = Parcel.obtain();
+        try {
+          saveUidLP();
+          expected.writeInt(mCurrUid);
+          expected.writeMap(mAppIds);
+          Path uid = BEnvironment.getUidConf().toPath();
+          if (!Files.notExists(uid.resolveSibling(uid.getFileName() + ".bak"), LinkOption.NOFOLLOW_LINKS)
+              || !Files.notExists(uid.resolveSibling(uid.getFileName() + ".new"), LinkOption.NOFOLLOW_LINKS)
+              || !Arrays.equals(expected.marshall(), Files.readAllBytes(uid))) {
+            throw new IOException("Unconfirmed UID release: " + packageName);
+          }
+        } catch (IOException | RuntimeException failure) {
+          mAppIds.put(packageName, id);
+          throw failure;
+        } finally { expected.recycle(); }
+      }
+      BPackageSettings removed = mPackages.remove(packageName);
+      if (removed != null) components.removeAllComponents(removed.pkg);
+      unreadable.remove(packageName);
     }
   }
 

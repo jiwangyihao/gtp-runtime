@@ -44,8 +44,8 @@ public class BlackBoxSystem {
     if (isStartup.getAndSet(true)) return;
     BEnvironment.load();
 
-    mServices.add(BPackageManagerService.get());
     mServices.add(BUserManagerService.get());
+    mServices.add(BPackageManagerService.get());
     mServices.add(BActivityManagerService.get());
     mServices.add(BJobManagerService.get());
     mServices.add(BStorageManagerService.get());

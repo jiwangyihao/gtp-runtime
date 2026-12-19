@@ -37,6 +37,8 @@ public class BPackageSettings implements Parcelable {
   public int appId;
   public InstallOption installOption;
   public Map<Integer, BPackageUserState> userState = new HashMap<>();
+  // The raw user row remains available for credential checks, not for launching a partial install.
+  volatile PackageUninstallTransaction pendingUninstall;
   private Map<Integer, String> installationOrigins = new HashMap<>();
   static final BPackageUserState DEFAULT_USER_STATE = new BPackageUserState();
 
@@ -177,24 +179,23 @@ public class BPackageSettings implements Parcelable {
     installationOrigins.remove(userId);
   }
 
-  boolean removeUserAndSave(int userId, boolean checkedUserDeletion) {
+  boolean removeUserAndSave(int userId) {
     BPackageUserState previous = userState.get(userId);
     boolean hadOrigin = installationOrigins.containsKey(userId);
     String origin = installationOrigins.get(userId);
     removeUser(userId);
-    if (checkedUserDeletion) {
-      UserDeletionSaveResult result = saveUserDeletionChecked();
-      if (result == UserDeletionSaveResult.CONFIRMED) return true;
-      // Keep the in-memory raw state aligned with a replacement that already reached the pathname.
-      // The caller still receives failure and must retain its pending deletion credential.
-      if (result == UserDeletionSaveResult.REPLACED_UNCONFIRMED) return false;
-    } else if (saveConfirmed()) return true;
+    UserDeletionSaveResult result = saveUserDeletionChecked();
+    if (result == UserDeletionSaveResult.CONFIRMED) return true;
+    // Keep raw ownership aligned with a replacement that already reached the pathname.
+    if (result == UserDeletionSaveResult.REPLACED_UNCONFIRMED) return false;
     if (previous != null) userState.put(userId, previous);
     if (hadOrigin) installationOrigins.put(userId, origin);
     return false;
   }
 
   public BPackageUserState readUserState(int userId) {
+    PackageUninstallTransaction removal = pendingUninstall;
+    if (removal != null && removal.hides(userId)) return new BPackageUserState();
     BPackageUserState state = userState.get(userId);
     if (state == null) {
       state = new BPackageUserState();
@@ -320,7 +321,7 @@ public class BPackageSettings implements Parcelable {
 
   private enum UserDeletionSaveResult { NOT_REPLACED, REPLACED_UNCONFIRMED, CONFIRMED }
 
-  /** Used only by whole-user cleanup, before its caller may revoke a pending deletion ticket. */
+  /** A failed rename is distinct from a completed replacement awaiting directory sync. */
   private UserDeletionSaveResult saveUserDeletionChecked() {
     Path target = BEnvironment.getPackageConf(pkg.packageName).toPath();
     Path temporary = target.resolveSibling(target.getFileName() + ".next-" + UUID.randomUUID());

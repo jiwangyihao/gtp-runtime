@@ -27,7 +27,6 @@ import com.hello.sandbox.core.system.BProcessManagerService;
 import com.hello.sandbox.core.system.ISystemService;
 import com.hello.sandbox.core.system.ProcessRecord;
 import com.hello.sandbox.core.system.user.BUserHandle;
-import com.hello.sandbox.core.system.user.BUserInfo;
 import com.hello.sandbox.core.system.user.BUserManagerService;
 import com.hello.sandbox.entity.pm.InstallOption;
 import com.hello.sandbox.entity.pm.InstallResult;
@@ -57,7 +56,7 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
   public static BPackageManagerService sService = new BPackageManagerService();
   final Object mInstallLock = new Object();
   private final ComponentResolver mComponentResolver = new ComponentResolver();
-  private final Settings mSettings = new Settings(mInstallLock, mComponentResolver);
+  private final Settings mSettings = new Settings(this, mComponentResolver);
   private static final BUserManagerService sUserManager = BUserManagerService.get();
   private final List<PackageMonitor> mPackageMonitors = new ArrayList<>();
 
@@ -589,72 +588,47 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
 
   /** Caller owns installLock. Unlike the public API, user-table membership is not required. */
   private void uninstallPackageAsUserLocked(String packageName, int userId, boolean deletingUser) {
-    boolean removeApp;
+    if (retryUninstallLocked(packageName, userId)) return;
+    BPackageSettings ps;
     synchronized (mPackages) {
       mSettings.requireReadableLP(packageName);
-      BPackageSettings ps = mPackages.get(packageName);
+      ps = mPackages.get(packageName);
       if (ps == null) return;
       if (deletingUser) {
         if (!ps.userState.containsKey(userId)) return;
       } else {
-        if (!ps.getInstalled(userId)) return;
+        if (!ps.userState.containsKey(userId) || !ps.getInstalled(userId)) return;
         if (ps.installOption.isFlag(InstallOption.FLAG_XPOSED) && userId != BUserHandle.USER_XPOSED) return;
       }
-      try (InstallationQueryPublisher query = InstallationQueryPublisher.begin(
-          new File(SandBoxCore.getContext().getApplicationInfo().dataDir), packageName,
-          Collections.singletonList(userId), userId)) {
-        removeApp = ps.userState.size() <= 1;
-        BProcessManagerService.get().killPackageAsUser(packageName, userId);
-        int result = BPackageInstallerService.get().uninstallPackageAsUser(ps, removeApp, userId);
-        if (result < 0) throw new IllegalStateException("cannot uninstall package for user: " + packageName);
-        boolean sourceRemoved = true;
-        if (removeApp) {
-          sourceRemoved = !BEnvironment.getAppDir(packageName).exists();
-          if (deletingUser && !sourceRemoved) throw new IllegalStateException("package source remains after user cleanup: " + packageName);
-          mSettings.removePackage(packageName);
-          mComponentResolver.removeAllComponents(ps.pkg);
-        } else if (!ps.removeUserAndSave(userId, deletingUser)) {
-          throw new IllegalStateException("cannot persist package removal for user: " + packageName);
-        }
-        if (sourceRemoved) query.publish(userId, null);
+    }
+    PackageUninstallTransaction.start(this, ps, userId, false, deletingUser);
+  }
+
+  /** An explicit retry uses the same validated disk path as boot, never the masked live row. */
+  private boolean retryUninstallLocked(String name, Integer user) {
+    if (!PackageUninstallTransaction.pending(name)) return false;
+    mSettings.scanPackage(name);
+    synchronized (mPackages) {
+      mSettings.requireReadableLP(name);
+      BPackageSettings current = mPackages.get(name);
+      if (current != null && (user == null || current.userState.containsKey(user))) {
+        throw new IllegalStateException("Another installation owns the package: " + name);
       }
     }
-    onPackageUninstalled(packageName, removeApp, userId);
+    return true;
   }
 
   @Override
   public void uninstallPackage(String packageName) {
     synchronized (mInstallLock) {
+      if (retryUninstallLocked(packageName, null)) return;
       BPackageSettings ps;
       synchronized (mPackages) {
         mSettings.requireReadableLP(packageName);
         ps = mPackages.get(packageName);
       }
       if (ps == null) return;
-      try (InstallationQueryPublisher query = InstallationQueryPublisher.begin(
-          new File(SandBoxCore.getContext().getApplicationInfo().dataDir), packageName,
-          ps.getUserIds(), BUserHandle.USER_ALL)) {
-        List<Integer> removedUsers = new ArrayList<>();
-        BProcessManagerService.get().killAllByPackageName(packageName);
-        List<Integer> users = ps.getUserIds();
-        if (ps.installOption.isFlag(InstallOption.FLAG_XPOSED)) {
-          users = new ArrayList<>();
-          for (BUserInfo user : sUserManager.getAllUsers()) users.add(user.id);
-        }
-        for (int user : users) {
-          int result = BPackageInstallerService.get().uninstallPackageAsUser(ps, true, user);
-          if (result < 0) throw new IllegalStateException("cannot uninstall package for user: " + packageName);
-          removedUsers.add(user);
-        }
-        synchronized (mPackages) {
-          mSettings.removePackage(packageName);
-          mComponentResolver.removeAllComponents(ps.pkg);
-        }
-        if (!BEnvironment.getAppDir(packageName).exists()) {
-          for (int user : removedUsers) query.publish(user, null);
-        }
-        for (int user : removedUsers) onPackageUninstalled(packageName, true, user);
-      }
+      PackageUninstallTransaction.start(this, ps, BUserHandle.USER_ALL, true, false);
     }
   }
 
@@ -668,7 +642,9 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
         ps = mPackages.get(packageName);
       }
       BProcessManagerService.get().killPackageAsUser(packageName, userId);
-      BPackageInstallerService.get().clearPackage(ps, userId);
+      if (BPackageInstallerService.get().clearPackage(ps, userId) != 0) {
+        throw new IllegalStateException("Cannot clear package data: " + packageName);
+      }
     }
   }
 
@@ -692,11 +668,13 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
       }
       invalidateUserQueryState(userId);
       try {
-        final String[] packageNames;
+        java.util.Set<String> packageNames = new java.util.TreeSet<>();
         synchronized (mPackages) {
           mSettings.requireCompleteRegistryLP();
-          packageNames = mPackages.keySet().toArray(new String[0]);
+          packageNames.addAll(mPackages.keySet());
         }
+        try { PackageUninstallTransaction.collectNames(packageNames); }
+        catch (IOException e) { throw new IllegalStateException("Cannot enumerate pending uninstalls", e); }
         for (String packageName : packageNames) uninstallPackageAsUserLocked(packageName, userId, true);
         synchronized (mPackages) { mSettings.requireCompleteRegistryLP(); }
       } finally { invalidateUserQueryState(userId); }

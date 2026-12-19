@@ -47,13 +47,14 @@ public class BPackageInstallerService extends IBPackageInstallerService.Stub
 
   @Override
   public int uninstallPackageAsUser(BPackageSettings ps, boolean removeApp, int userId) {
+    if (ps.pendingUninstall == null || !ps.pendingUninstall.hides(userId)) return -1;
     List<Executor> executors = new ArrayList<>();
-    if (removeApp) {
-      // 移除App
-      executors.add(new RemoveAppExecutor());
-    }
     // 移除用户相关目录
     executors.add(new RemoveUserExecutor());
+    if (removeApp) {
+      // 移除App
+      executors.add(new RemoveAppExecutor(ps.pendingUninstall.id));
+    }
     InstallOption option = ps.installOption;
     for (Executor executor : executors) {
       int exec = executor.exec(ps, option, userId);

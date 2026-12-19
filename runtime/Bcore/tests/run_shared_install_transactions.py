@@ -48,7 +48,8 @@ def main():
          f"-Dgtp.query.fixture.apk={work / 'fixture.apk'}", f"-Dgtp.query.fixture.cert={work / 'fixture-cert.der'}",
          f"-Dgtp.install.base={fixture(work, False)}", f"-Dgtp.install.split={fixture(work, True)}",
          "-cp", classpath, "org.junit.runner.JUnitCore",
-         "com.hello.sandbox.core.system.pm.SharedInstallQueryTransactionTest"], timeout=45)
+         "com.hello.sandbox.core.system.pm.SharedInstallQueryTransactionTest",
+         "com.hello.sandbox.core.system.pm.PackageUninstallQueryTest"], timeout=45)
 
 
 if __name__ == "__main__":
