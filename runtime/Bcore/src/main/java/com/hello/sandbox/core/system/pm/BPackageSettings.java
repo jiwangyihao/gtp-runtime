@@ -124,7 +124,7 @@ public class BPackageSettings implements Parcelable {
     if (installOption.isFlag(InstallOption.FLAG_SYSTEM) && systemNativeLibraryDir != null) {
       return systemNativeLibraryDir;
     }
-    return BEnvironment.getAppLibDir(pkg.packageName).getAbsolutePath();
+    return new File(new File(pkg.baseCodePath).getParentFile(), "lib").getAbsolutePath();
   }
 
   public PackageInstallation getInstallation(int userId) {
@@ -292,6 +292,15 @@ public class BPackageSettings implements Parcelable {
     Parcel parcel = Parcel.obtain();
     try { writeToParcel(parcel, 0); return parcel.marshall(); }
     finally { parcel.recycle(); }
+  }
+
+  /** Validate the actual staged bytes with the same decoder used after a restart. */
+  void writeInstallCandidate(Path file) throws IOException {
+    byte[] expected = encodedSettings();
+    Files.write(file, expected, StandardOpenOption.CREATE_NEW, StandardOpenOption.SYNC);
+    byte[] stored = Files.readAllBytes(file);
+    if (!Arrays.equals(expected, stored)) throw new IOException("incomplete package registration");
+    decodePackage(stored, pkg.packageName, this);
   }
 
   /** Legacy AtomicFile may log a failed finish without throwing. Do not publish unconfirmed bytes. */

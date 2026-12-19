@@ -3,8 +3,8 @@ package com.hello.sandbox.core.system.pm;
 import java.util.ArrayList;
 import java.util.List;
 import com.hello.sandbox.core.system.ISystemService;
-import com.hello.sandbox.core.system.pm.installer.CopyExecutor;
-import com.hello.sandbox.core.system.pm.installer.CreatePackageExecutor;
+import java.io.IOException;
+import com.hello.sandbox.entity.pm.PackageInstallRequest;
 import com.hello.sandbox.core.system.pm.installer.CreateUserExecutor;
 import com.hello.sandbox.core.system.pm.installer.Executor;
 import com.hello.sandbox.core.system.pm.installer.RemoveAppExecutor;
@@ -25,23 +25,24 @@ public class BPackageInstallerService extends IBPackageInstallerService.Stub
 
   @Override
   public int installPackageAsUser(BPackageSettings ps, int userId) {
-    List<Executor> executors = new ArrayList<>();
-    // 创建用户环境相关操作
-    executors.add(new CreateUserExecutor());
-    // 创建应用环境相关操作
-    executors.add(new CreatePackageExecutor());
-    // 拷贝应用相关文件
-    executors.add(new CopyExecutor());
-    InstallOption option = ps.installOption;
-    for (Executor executor : executors) {
-      int exec = executor.exec(ps, option, userId);
-      Slog.d(
-          TAG, "installPackageAsUser: " + executor.getClass().getSimpleName() + " exec: " + exec);
-      if (exec != 0) {
-        return exec;
-      }
+    return BPackageManagerService.get().installFromInstaller(ps, userId);
+  }
+
+  PackageInstallTransaction prepareInstall(BPackageSettings candidate, BPackageSettings previous,
+      PackageInstallRequest request, boolean materialized) throws IOException {
+    PackageInstallTransaction transaction =
+        new PackageInstallTransaction(candidate.pkg.packageName, previous);
+    try {
+      transaction.prepare(candidate, request, materialized);
+      return transaction;
+    } catch (IOException | RuntimeException failure) {
+      transaction.close();
+      throw failure;
     }
-    return 0;
+  }
+
+  int prepareUser(BPackageSettings candidate, int userId) {
+    return new CreateUserExecutor().exec(candidate, candidate.installOption, userId);
   }
 
   @Override
@@ -86,17 +87,7 @@ public class BPackageInstallerService extends IBPackageInstallerService.Stub
 
   @Override
   public int updatePackage(BPackageSettings ps) {
-    List<Executor> executors = new ArrayList<>();
-    executors.add(new CreatePackageExecutor());
-    executors.add(new CopyExecutor());
-    InstallOption option = ps.installOption;
-    for (Executor executor : executors) {
-      int exec = executor.exec(ps, option, -1);
-      if (exec != 0) {
-        return exec;
-      }
-    }
-    return 0;
+    return BPackageManagerService.get().installFromInstaller(ps, null);
   }
 
   @Override

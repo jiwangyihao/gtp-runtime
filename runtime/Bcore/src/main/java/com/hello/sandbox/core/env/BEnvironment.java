@@ -6,6 +6,11 @@ import com.hello.sandbox.utils.FileUtils;
 import com.hello.sandbox.utils.compat.BuildCompat;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
 import java.io.FilenameFilter;
 import java.util.ArrayList;
 import java.util.Locale;
@@ -27,7 +32,7 @@ public class BEnvironment {
   }
 
   public static ArrayList<String> getAllDex(String packageName) {
-    File appDir = getAppDir(packageName);
+    File appDir = getPackageGenerationDir(packageName);
     ArrayList<String> files = new ArrayList<>();
     File[] apkFiles = appDir.listFiles((dir, name) -> name.endsWith(".apk"));
     if (apkFiles != null) {
@@ -93,7 +98,7 @@ public class BEnvironment {
   }
 
   public static File getPackageConf(String packageName) {
-    return new File(getAppDir(packageName), "package.conf");
+    return new File(getPackageGenerationDir(packageName), "package.conf");
   }
 
   public static File getExternalUserDir(int userId) {
@@ -158,11 +163,32 @@ public class BEnvironment {
     return new File(sVirtualRoot, "data/app/" + packageName);
   }
 
+  /** Only absence of the selector denotes a legacy flat installation. Never guess a generation. */
+  public static File getPackageGenerationDir(String packageName) {
+    Path root = getAppDir(packageName).toPath();
+    Path selector = root.resolve(".active");
+    if (Files.notExists(selector, LinkOption.NOFOLLOW_LINKS)) return root.toFile();
+    try {
+      if (!Files.isRegularFile(selector, LinkOption.NOFOLLOW_LINKS) || Files.size(selector) != 36) {
+        throw new IOException("invalid generation selector");
+      }
+      String id = new String(Files.readAllBytes(selector), StandardCharsets.US_ASCII);
+      Path generation = root.resolve(".generation-" + id);
+      if (!java.util.UUID.fromString(id).toString().equals(id)
+          || !Files.isDirectory(generation, LinkOption.NOFOLLOW_LINKS)) {
+        throw new IOException("invalid package generation");
+      }
+      return generation.toFile();
+    } catch (IOException | IllegalArgumentException failure) {
+      throw new IllegalStateException("Package generation unavailable: " + packageName, failure);
+    }
+  }
+
   public static File getBaseApkDir(String packageName) {
-    return new File(sVirtualRoot, "data/app/" + packageName + "/base.apk");
+    return new File(getPackageGenerationDir(packageName), "base.apk");
   }
   public static File getSplitApkDir(String packageName) {
-    return new File(getAppDir(packageName), "splits");
+    return new File(getPackageGenerationDir(packageName), "splits");
   }
 
   public static File getSplitApkFile(String packageName, int index) {
@@ -170,7 +196,7 @@ public class BEnvironment {
   }
 
   public static File getAppLibDir(String packageName) {
-    return new File(getAppDir(packageName), "lib");
+    return new File(getPackageGenerationDir(packageName), "lib");
   }
 
   public static File getXSharedPreferences(String packageName, String prefFileName) {

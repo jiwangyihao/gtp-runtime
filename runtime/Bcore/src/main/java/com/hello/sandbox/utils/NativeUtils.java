@@ -2,13 +2,11 @@ package com.hello.sandbox.utils;
 
 import android.os.Build;
 import android.util.Log;
-import java.io.BufferedInputStream;
-import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
+import java.util.zip.CRC32;
 import java.util.Enumeration;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
@@ -17,12 +15,10 @@ import java.util.zip.ZipFile;
 public class NativeUtils {
   public static final String TAG = "VirtualM";
 
-  public static void copyNativeLib(File apk, File nativeLibDir) throws Exception {
+  public static void copyNativeLib(File apk, File nativeLibDir) throws IOException {
     long startTime = System.currentTimeMillis();
-    if (!nativeLibDir.exists()) {
-      nativeLibDir.mkdirs();
-    }
     try (ZipFile zipfile = new ZipFile(apk.getAbsolutePath())) {
+      if (zipfile.getEntry("AndroidManifest.xml") == null) throw new IOException("missing APK manifest");
       if (findAndCopyNativeLib(zipfile, Build.CPU_ABI, nativeLibDir)) {
         return;
       }
@@ -34,7 +30,7 @@ public class NativeUtils {
   }
 
   private static boolean findAndCopyNativeLib(ZipFile zipfile, String cpuArch, File nativeLibDir)
-      throws Exception {
+      throws IOException {
     Log.d(TAG, "Try to copy plugin's cup arch: " + cpuArch);
     boolean findLib = false;
     boolean findSo = false;
@@ -62,19 +58,23 @@ public class NativeUtils {
 
       String libName = entryName.substring(entryName.lastIndexOf('/') + 1);
       Log.d(TAG, "verify so " + libName);
-      //            File abiDir = new File(nativeLibDir, cpuArch);
-      //            if (!abiDir.exists()) {
-      //                abiDir.mkdirs();
-      //            }
-
       File libFile = new File(nativeLibDir, libName);
-      if (libFile.exists() && libFile.length() == entry.getSize()) {
-        Log.d(TAG, libName + " skip copy");
-        continue;
+      if (entry.getSize() <= 0 || !libFile.createNewFile()) {
+        throw new IOException("empty or duplicate native library: " + libName);
       }
-      FileOutputStream fos = new FileOutputStream(libFile);
-      Log.d(TAG, "copy so " + entry.getName() + " of " + cpuArch);
-      copySo(buffer, zipfile.getInputStream(entry), fos);
+      CRC32 checksum = new CRC32();
+      try (InputStream input = zipfile.getInputStream(entry);
+           FileOutputStream output = new FileOutputStream(libFile)) {
+        int count;
+        while ((count = input.read(buffer)) != -1) {
+          output.write(buffer, 0, count);
+          checksum.update(buffer, 0, count);
+        }
+        if (libFile.length() != entry.getSize() || checksum.getValue() != entry.getCrc()) {
+          throw new IOException("invalid native library: " + libName);
+        }
+        output.getFD().sync();
+      }
     }
 
     if (!findLib) {
@@ -83,21 +83,5 @@ public class NativeUtils {
     }
 
     return findSo;
-  }
-
-  private static void copySo(byte[] buffer, InputStream input, OutputStream output)
-      throws IOException {
-    BufferedInputStream bufferedInput = new BufferedInputStream(input);
-    BufferedOutputStream bufferedOutput = new BufferedOutputStream(output);
-    int count;
-
-    while ((count = bufferedInput.read(buffer)) > 0) {
-      bufferedOutput.write(buffer, 0, count);
-    }
-    bufferedOutput.flush();
-    bufferedOutput.close();
-    output.close();
-    bufferedInput.close();
-    input.close();
   }
 }

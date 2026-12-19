@@ -43,13 +43,13 @@ import com.hello.sandbox.utils.compat.XposedParserCompat;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.UUID;
 
 /** Created by Milk on 4/1/21. * ∧＿∧ (`･ω･∥ 丶　つ０ しーＪ 此处无Bug */
 public class BPackageManagerService extends IBPackageManagerService.Stub implements ISystemService {
@@ -545,7 +545,7 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
   @Override
   public InstallResult installPackage(PackageInstallRequest request) {
     synchronized (mInstallLock) {
-      return installPackageLocked(request);
+      return installPackageLocked(request, null, false);
     }
   }
 
@@ -752,21 +752,40 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
     }
   }
 
-  private InstallResult installPackageLocked(PackageInstallRequest request) {
+  /** Binder installer inputs are sources, not authority to replace user state or choose a UID. */
+  int installFromInstaller(BPackageSettings source, Integer user) {
+    synchronized (mInstallLock) {
+      if (source == null || source.pkg == null || source.pkg.packageName == null) return -1;
+      PackageInstallRequest request = new PackageInstallRequest(
+          user == null ? BUserHandle.USER_ALL : user, source.pkg.baseCodePath, source.installOption)
+          .setSplitCodePaths(source.pkg.splitCodePaths);
+      if (user != null && source.userState.containsKey(user)) {
+        PackageInstallation input = source.getInstallation(user);
+        if (input != null) request.setGameProfileRef(input.gameProfileRef)
+            .setInstallationOrigin(input.installationOrigin)
+            .setInstallSource(input.initiatingPackageName, input.originatingPackageName, input.installingPackageName);
+      }
+      return installPackageLocked(request, source.pkg.packageName, user == null).success ? 0 : -1;
+    }
+  }
+
+  private InstallResult installPackageLocked(PackageInstallRequest request, String expected, boolean updateOnly) {
     long startedAt = System.currentTimeMillis();
     InstallResult result = new InstallResult();
     PreparedPackage prepared = null;
-    InstallationQueryPublisher query = null;
     try {
       if (request == null || request.option == null || TextUtils.isEmpty(request.baseCodePath)) {
         return result.installError("invalid package install request");
       }
       int userId = request.userId;
       InstallOption option = request.option;
+      if (option.isFlag(InstallOption.FLAG_SYSTEM) == option.isFlag(InstallOption.FLAG_STORAGE)) {
+        return result.installError("invalid package source");
+      }
       prepared = preparePackage(request);
       File baseApk = prepared.baseApk;
 
-      if (option.isFlag(InstallOption.FLAG_XPOSED) && userId != BUserHandle.USER_XPOSED) {
+      if (!updateOnly && option.isFlag(InstallOption.FLAG_XPOSED) && userId != BUserHandle.USER_XPOSED) {
         return result.installError("Please install the XP module in XP module management");
       }
       if (option.isFlag(InstallOption.FLAG_XPOSED)
@@ -794,22 +813,18 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
         return result.installError("parser apk error.");
       }
       result.packageName = parsed.packageName;
+      if (expected != null && !expected.equals(parsed.packageName)) {
+        return result.installError("package source identity changed");
+      }
+      BPackageSettings previous;
       synchronized (mPackages) {
         mSettings.requireReadableLP(parsed.packageName);
-        if (!mPackages.containsKey(parsed.packageName)
-            && !java.nio.file.Files.notExists(BEnvironment.getAppDir(parsed.packageName).toPath(),
-                java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+        previous = mPackages.get(parsed.packageName);
+        if (updateOnly && previous == null) return result.installError("package is not installed");
+        if (previous == null && !Files.notExists(BEnvironment.getAppDir(parsed.packageName).toPath(),
+            java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
           return result.installError("existing package directory requires a successful scan");
         }
-      }
-      if (!sUserManager.exists(userId)) {
-        sUserManager.createUser(userId);
-      }
-      synchronized (mPackages) {
-        BPackageSettings previous = mPackages.get(parsed.packageName);
-        query = InstallationQueryPublisher.begin(
-            new File(SandBoxCore.getContext().getApplicationInfo().dataDir), parsed.packageName,
-            previous == null ? Collections.emptyList() : previous.getUserIds(), userId);
       }
 
       String[] installedSplitPaths;
@@ -837,7 +852,7 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
       PackageInfo archiveSigning =
           SandBoxCore.getPackageManager()
               .getPackageArchiveInfo(
-                  baseApk.getAbsolutePath(),
+                  isContentUri(request.baseCodePath) ? baseApk.getAbsolutePath() : request.baseCodePath,
                   PackageManager.GET_SIGNATURES | PackageManager.GET_SIGNING_CERTIFICATES);
       if (option.isFlag(InstallOption.FLAG_SYSTEM)) {
         archiveSigning =
@@ -858,7 +873,6 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
         packageSignatures = archiveSigning.signatures;
       }
       settings.pkg.setSignatures(packageSignatures);
-      boolean previouslyInstalled = settings.readUserState(userId).installed;
       settings.pkg.splitCodePaths.clear();
       if (installedSplitPaths != null) {
         Collections.addAll(settings.pkg.splitCodePaths, installedSplitPaths);
@@ -872,30 +886,39 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
         settings.pkg.splitNames.add(splitNameFromPath(
             settings.pkg.splitCodePaths.get(settings.pkg.splitNames.size())));
       }
-      BProcessManagerService.get().killAllByPackageName(parsed.packageName);
-      int installResult =
-          BPackageInstallerService.get().installPackageAsUser(settings, userId);
-      if (installResult < 0) {
-        return result.installError("install apk error.");
-      }
-      synchronized (mPackages) {
-        settings.recordInstallation(request, userId);
-        if (!previouslyInstalled) {
-          settings.setOfficialHookEnabled(true, userId);
+      BPackageInstallerService installer = BPackageInstallerService.get();
+      try (PackageInstallTransaction transaction = installer.prepareInstall(
+          settings, previous, updateOnly ? null : request, prepared.stagingDir != null)) {
+        if (!updateOnly) {
+          if (!sUserManager.exists(userId)) sUserManager.createUser(userId);
+          if (installer.prepareUser(settings, userId) != 0) return result.installError("user directory unavailable");
         }
-        if (!settings.saveConfirmed()) {
-          return result.installError("persist package installation error.");
+        try (InstallationQueryPublisher query = InstallationQueryPublisher.begin(
+            new File(SandBoxCore.getContext().getApplicationInfo().dataDir), parsed.packageName,
+            previous == null ? Collections.emptyList() : previous.getUserIds(), userId)) {
+          try {
+            synchronized (mPackages) { mSettings.publishInstallLP(transaction, settings, previous); }
+            if (previous != null) BProcessManagerService.get().killAllByPackageName(parsed.packageName);
+            PackageInstallTransaction.recover(parsed.packageName);
+            if (updateOnly) {
+              for (int user : settings.getUserIds()) {
+                if (settings.userState.get(user).installed) onPackageInstalled(parsed.packageName, user);
+              }
+            } else onPackageInstalled(parsed.packageName, userId);
+          } finally {
+            synchronized (mPackages) {
+              // Failed publication restores old facts. Never turn an aborted add into a removal.
+              if (!mSettings.isUnavailableLP(parsed.packageName)) {
+                BPackageSettings current = mPackages.get(parsed.packageName);
+                if (transaction.isPublished()) {
+                  query.publish(user -> current == null ? null : current.getInstallation(user));
+                } else if (current != null) {
+                  for (int user : current.getUserIds()) query.publish(user, current.getInstallation(user));
+                }
+              }
+            }
+          }
         }
-        mSettings.putPackageLP(settings);
-      }
-      onPackageInstalled(settings.pkg.packageName, userId);
-      synchronized (mPackages) {
-        // A monitor may have re-entered the scanner while this transaction owned the view.
-        if (mSettings.isUnavailableLP(result.packageName)) return result;
-        query.publish(user -> {
-          BPackageSettings current = mPackages.get(result.packageName);
-          return current == null ? null : current.getInstallation(user);
-        });
       }
       return result;
     } catch (Throwable t) {
@@ -903,7 +926,6 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
       return result.installError(
           result.packageName, t.getClass().getSimpleName() + ": " + t.getMessage());
     } finally {
-      if (query != null) query.close();
       if (prepared != null) {
         prepared.close();
       }
@@ -931,31 +953,30 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
       return PreparedPackage.direct(base);
     }
 
-    File staging = new File(BEnvironment.getCacheDir(), "install-" + UUID.randomUUID());
-    FileUtils.mkdirs(staging);
-    File base = materialize(request.baseCodePath, new File(staging, "base.apk"));
-    List<File> splits = new ArrayList<>();
-    Map<String, String> originals = new java.util.HashMap<>();
-    originals.put(base.getAbsolutePath(), request.baseCodePath);
-    for (int i = 0; i < request.splitCodePaths.size(); i++) {
-      String source = request.splitCodePaths.get(i);
-      File split = materialize(source, new File(staging, "split-" + i + ".apk"));
-      splits.add(split);
-      originals.put(split.getAbsolutePath(), source);
+    File staging = Files.createTempDirectory(BEnvironment.getCacheDir().toPath(), "install-").toFile();
+    try {
+      File base = materialize(request.baseCodePath, new File(staging, "base.apk"));
+      List<File> splits = new ArrayList<>();
+      for (int i = 0; i < request.splitCodePaths.size(); i++) {
+        splits.add(materialize(request.splitCodePaths.get(i), new File(staging, "split-" + i + ".apk")));
+      }
+      return new PreparedPackage(staging, staging, base, splits);
+    } catch (Exception failure) {
+      FileUtils.deleteDir(staging);
+      throw failure;
     }
-    return new PreparedPackage(staging, staging, base, splits, originals);
   }
 
   private File materialize(String source, File target) throws Exception {
     if (isContentUri(source)) {
-      InputStream input =
-          SandBoxCore.getContext().getContentResolver().openInputStream(Uri.parse(source));
-      if (input == null) {
-        throw new IllegalArgumentException("unable to open install URI: " + source);
+      try (InputStream input = SandBoxCore.getContext().getContentResolver().openInputStream(Uri.parse(source))) {
+        if (input == null || Files.copy(input, target.toPath()) == 0) throw new IOException("empty install URI");
       }
-      FileUtils.copyFile(input, target);
     } else {
-      FileUtils.copyFile(new File(source), target);
+      java.nio.file.Path path = new File(source).toPath();
+      long size = Files.size(path);
+      Files.copy(path, target.toPath());
+      if (size == 0 || Files.size(target.toPath()) != size) throw new IOException("incomplete APK input");
     }
     return target;
   }
@@ -977,26 +998,22 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
     final File parseTarget;
     final File baseApk;
     final List<File> allApks;
-    final Map<String, String> originalPaths;
 
     static PreparedPackage direct(File baseApk) {
-      return new PreparedPackage(
-          null, baseApk, baseApk, Collections.emptyList(), Collections.emptyMap());
+      return new PreparedPackage(null, baseApk, baseApk, Collections.emptyList());
     }
 
     PreparedPackage(
         File stagingDir,
         File parseTarget,
         File baseApk,
-        List<File> splits,
-        Map<String, String> originalPaths) {
+        List<File> splits) {
       this.stagingDir = stagingDir;
       this.parseTarget = parseTarget;
       this.baseApk = baseApk;
       this.allApks = new ArrayList<>();
       this.allApks.add(baseApk);
       this.allApks.addAll(splits);
-      this.originalPaths = originalPaths;
     }
 
     String[] stagedSplitPaths() {
@@ -1063,8 +1080,9 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
   }
 
   void onPackageInstalled(String packageName, int userId) {
-    for (PackageMonitor packageMonitor : mPackageMonitors) {
-      packageMonitor.onPackageInstalled(packageName, userId);
+    for (PackageMonitor packageMonitor : new ArrayList<>(mPackageMonitors)) {
+      try { packageMonitor.onPackageInstalled(packageName, userId); }
+      catch (RuntimeException failure) { Slog.w(TAG, "install monitor failed after commit: " + failure); }
     }
     Slog.d(TAG, "onPackageInstalled: " + packageName + ", userId: " + userId);
   }

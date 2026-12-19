@@ -65,10 +65,9 @@ import java.util.TreeSet;
         origSettings.appId = pkgSettings.appId;
         origSettings.copyUserStateFrom(pkgSettings);
       } else {
-        boolean b = registerAppIdLPw(origSettings);
-        if (!b) {
-          throw new RuntimeException("registerAppIdLPw err.");
-        }
+        // Serialized by installLock. A copy/registration failure must not consume a UID.
+        origSettings.appId = plannedAppIdLP(origSettings);
+        if (origSettings.appId < 0) throw new IllegalStateException("no available application UID");
       }
     }
     origSettings.pkg.applicationInfo =
@@ -77,52 +76,80 @@ import java.util.TreeSet;
     return origSettings;
   }
 
-  boolean registerAppIdLPw(BPackageSettings p) {
-    boolean createdNew = false;
-    String sharedUserId = p.pkg.mSharedUserId;
-    SharedUserSetting sharedUserSetting = null;
-    if (sharedUserId != null) {
-      sharedUserSetting = mSharedUsers.get(sharedUserId);
-      if (sharedUserSetting == null) {
-        sharedUserSetting = new SharedUserSetting(sharedUserId);
-        sharedUserSetting.userId = acquireAndRegisterNewAppIdLPw(p);
-        mSharedUsers.put(sharedUserId, sharedUserSetting);
-      }
-    }
-    if (sharedUserSetting != null) {
-      p.appId = sharedUserSetting.userId;
-      Slog.d(
-          TAG, p.pkg.packageName + " sharedUserId = " + sharedUserId + ", setAppId = " + p.appId);
-    }
-    if (p.appId == 0) {
-      // Assign new user ID
-      p.appId = acquireAndRegisterNewAppIdLPw(p);
-    }
-    if (p.appId < 0) {
-      createdNew = false;
-      //            PackageManagerService.reportSettingsProblem(Log.WARN,
-      //                    "Package " + p.name + " could not be assigned a valid UID");
-      //            throw new PackageManagerException(INSTALL_FAILED_INSUFFICIENT_STORAGE,
-      //                    "Package " + p.name + " could not be assigned a valid UID");
-    } else {
-      createdNew = true;
-    }
-    saveUidLP();
-    SharedUserSetting.saveSharedUsers();
-    return createdNew;
+  private int plannedAppIdLP(BPackageSettings candidate) {
+    SharedUserSetting shared = mSharedUsers.get(candidate.pkg.mSharedUserId);
+    if (shared != null) return shared.userId;
+    Integer reserved = mAppIds.get(candidate.pkg.packageName);
+    if (reserved != null) return Process.FIRST_APPLICATION_UID + reserved;
+    return mCurrUid >= Process.LAST_APPLICATION_UID ? -1 : Process.FIRST_APPLICATION_UID + mCurrUid + 1;
   }
 
-  private int acquireAndRegisterNewAppIdLPw(BPackageSettings obj) {
-    // Let's be stupidly inefficient for now...
-    Integer integer = mAppIds.get(obj.pkg.packageName);
-    if (integer != null) return Process.FIRST_APPLICATION_UID + integer;
-
-    if (mCurrUid >= Process.LAST_APPLICATION_UID) {
-      return -1;
+  boolean registerAppIdLPw(BPackageSettings candidate) {
+    candidate.appId = plannedAppIdLP(candidate);
+    if (candidate.appId < 0) return false;
+    String shared = candidate.pkg.mSharedUserId;
+    if (shared != null && mSharedUsers.containsKey(shared)) return true;
+    String name = candidate.pkg.packageName;
+    if (!mAppIds.containsKey(name)) {
+      mAppIds.put(name, ++mCurrUid);
+      saveUidLP();
     }
-    mCurrUid++;
-    mAppIds.put(obj.pkg.packageName, mCurrUid);
-    return Process.FIRST_APPLICATION_UID + mCurrUid;
+    if (shared != null) {
+      SharedUserSetting user = new SharedUserSetting(shared);
+      user.userId = candidate.appId;
+      mSharedUsers.put(shared, user);
+      SharedUserSetting.saveSharedUsers();
+    }
+    return true;
+  }
+
+  void publishInstallLP(PackageInstallTransaction transaction, BPackageSettings candidate,
+      BPackageSettings previous) throws IOException {
+    String name = candidate.pkg.packageName;
+    requireReadableLP(name);
+    if (mPackages.get(name) != previous) throw new IOException("package changed during installation");
+    int before = mCurrUid;
+    String shared = candidate.pkg.mSharedUserId;
+    boolean addShared = previous == null && shared != null && !mSharedUsers.containsKey(shared);
+    try {
+      if (previous == null) {
+        int planned = candidate.appId;
+        if (!registerAppIdLPw(candidate) || planned != candidate.appId) throw new IOException("UID changed");
+        if (before != mCurrUid) confirmUidFile(BEnvironment.getUidConf(), false);
+        if (addShared) confirmUidFile(BEnvironment.getSharedUserConf(), true);
+      }
+      transaction.publish();
+      putPackageLP(candidate);
+    } catch (IOException | RuntimeException failure) {
+      if (transaction.isPublished()) {
+        // The switch happened but durability/rollback could not be established. Keep both copies.
+        unreadable.add(name);
+      } else {
+        if (addShared) {
+          mSharedUsers.remove(shared);
+          SharedUserSetting.saveSharedUsers();
+        }
+        if (mCurrUid != before) {
+          mCurrUid = before;
+          mAppIds.remove(name);
+          saveUidLP();
+        }
+      }
+      throw failure;
+    }
+  }
+
+  private void confirmUidFile(File file, boolean shared) throws IOException {
+    Parcel parcel = Parcel.obtain();
+    try {
+      if (!shared) parcel.writeInt(mCurrUid);
+      parcel.writeMap(shared ? mSharedUsers : mAppIds);
+      if (!Arrays.equals(parcel.marshall(), Files.readAllBytes(file.toPath()))) {
+        throw new IOException("unconfirmed application UID reservation");
+      }
+      com.hello.sandbox.core.system.pm.installer.CopyExecutor.sync(file.toPath());
+      com.hello.sandbox.core.system.pm.installer.CopyExecutor.sync(file.getParentFile().toPath());
+    } finally { parcel.recycle(); }
   }
 
   private void saveUidLP() {
@@ -195,6 +222,7 @@ import java.util.TreeSet;
 
   public void scanPackage() {
     synchronized (installLock) {
+      PackageInstallTransaction.discardInterruptedStages();
       File root = BEnvironment.getAppRootDir();
       Set<String> names = new TreeSet<>();
       synchronized (mPackages) { names.addAll(mPackages.keySet()); }
@@ -231,6 +259,7 @@ import java.util.TreeSet;
           || Files.isRegularFile(app, LinkOption.NOFOLLOW_LINKS))) return;
       if (!Files.isDirectory(app, LinkOption.NOFOLLOW_LINKS)) throw new IOException("invalid app directory");
       loaded = BPackageSettings.readPackage(packageName, previous);
+      PackageInstallTransaction.checkGeneration(loaded, previous);
       if (loaded.installOption.isFlag(InstallOption.FLAG_SYSTEM)) {
         PackageInfo systemPackage = SandBoxCore.getPackageManager().getPackageInfo(packageName, PackageManager.GET_META_DATA);
         if (systemPackage == null || !packageName.equals(systemPackage.packageName)
@@ -258,6 +287,7 @@ import java.util.TreeSet;
     }
 
     synchronized (mPackages) { putPackageLP(loaded); }
+    PackageInstallTransaction.recover(packageName);
     if (replacement != null) {
       refreshSystemPackage(packageName, loaded, replacement);
     } else {
@@ -277,24 +307,26 @@ import java.util.TreeSet;
   }
 
   private void refreshSystemPackage(String packageName, BPackageSettings loaded, PackageParser.Package replacement) {
-    InstallationQueryPublisher query;
     try {
-      query = InstallationQueryPublisher.existing(new File(SandBoxCore.getContext().getApplicationInfo().dataDir), packageName);
-    } catch (RuntimeException invalidationFailure) {
-      Slog.w(TAG, "package remains loaded; source refresh deferred before mutation: " + packageName + ": " + invalidationFailure);
-      return;
-    }
-    try (InstallationQueryPublisher ignored = query) {
+      synchronized (mPackages) { requireReadableLP(packageName); }
       BPackageSettings candidate = getPackageLPw(packageName, replacement, loaded.installOption);
       if (candidate.pkg.applicationInfo == null) throw new IOException("system application metadata unavailable");
-      candidate.refreshCodePaths();
-      if (!candidate.saveConfirmed()) {
-        Slog.w(TAG, "package remains loaded; cannot persist system package refresh: " + packageName);
-        return;
+      candidate.pkg.setSignatures(SandBoxCore.getPackageManager()
+          .getPackageInfo(packageName, PackageManager.GET_SIGNATURES).signatures);
+      try (PackageInstallTransaction transaction = BPackageInstallerService.get()
+               .prepareInstall(candidate, loaded, null, false);
+           InstallationQueryPublisher query = InstallationQueryPublisher.existing(
+               new File(SandBoxCore.getContext().getApplicationInfo().dataDir), packageName)) {
+        try {
+          synchronized (mPackages) { publishInstallLP(transaction, candidate, loaded); }
+          BProcessManagerService.get().killAllByPackageName(packageName);
+          PackageInstallTransaction.recover(packageName);
+        } finally {
+          synchronized (mPackages) {
+            if (!isUnavailableLP(packageName)) query.publish(mPackages.get(packageName)::getInstallation);
+          }
+        }
       }
-      BProcessManagerService.get().killAllByPackageName(packageName);
-      synchronized (mPackages) { putPackageLP(candidate); }
-      query.publish(candidate::getInstallation);
     } catch (Exception sourceRefreshFailure) {
       Slog.w(TAG, "package remains loaded; system refresh failed: " + packageName + ": " + sourceRefreshFailure);
     }

@@ -1,20 +1,15 @@
 package com.hello.sandbox.core.system.pm.installer;
 
 import com.hello.sandbox.core.env.BEnvironment;
-import com.hello.sandbox.core.system.pm.BPackageSettings;
-import com.hello.sandbox.entity.pm.InstallOption;
-import com.hello.sandbox.utils.FileUtils;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
-/** Created by Milk on 4/24/21. * ∧＿∧ (`･ω･∥ 丶　つ０ しーＪ 此处无Bug 创建包相关的信息 */
-public class CreatePackageExecutor implements Executor {
-
-  @Override
-  public int exec(BPackageSettings ps, InstallOption option, int userId) {
-    FileUtils.deleteDir(BEnvironment.getAppDir(ps.pkg.packageName));
-
-    // create app dir
-    FileUtils.mkdirs(BEnvironment.getAppDir(ps.pkg.packageName));
-    FileUtils.mkdirs(BEnvironment.getAppLibDir(ps.pkg.packageName));
-    return 0;
+/** The registry enumerates data/app; an incomplete install must never be an entry in it. */
+public final class CreatePackageExecutor {
+  public static Path exec(String id) throws IOException {
+    Path root = BEnvironment.getAppRootDir().toPath();
+    Files.createDirectories(root);
+    return Files.createDirectory(root.resolveSibling(".install-" + id));
   }
 }
