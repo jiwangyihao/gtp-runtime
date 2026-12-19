@@ -147,8 +147,16 @@ public class BPackage implements Parcelable {
     this.mSigningDetails = new SigningDetails(this.mSignatures);
   }
 
+  // Parcel.readInt() can return zero at EOF. Never allocate or iterate an unbounded wire count.
+  static int readCount(Parcel in) {
+    if (in.dataAvail() < 4) throw new IllegalStateException("missing package collection size");
+    int count = in.readInt();
+    if (count < 0 || count > in.dataAvail() / 4) throw new IllegalStateException("invalid package collection size");
+    return count;
+  }
+
   protected BPackage(Parcel in) {
-    int N = in.readInt();
+    int N = readCount(in);
     this.activities = new ArrayList<>(N);
     while (N-- > 0) {
       Activity activity = new Activity(in);
@@ -159,7 +167,7 @@ public class BPackage implements Parcelable {
       this.activities.add(activity);
     }
 
-    N = in.readInt();
+    N = readCount(in);
     this.receivers = new ArrayList<>(N);
     while (N-- > 0) {
       Activity activity = new Activity(in);
@@ -170,7 +178,7 @@ public class BPackage implements Parcelable {
       this.receivers.add(activity);
     }
 
-    N = in.readInt();
+    N = readCount(in);
     this.providers = new ArrayList<>(N);
     while (N-- > 0) {
       Provider provider = new Provider(in);
@@ -181,7 +189,7 @@ public class BPackage implements Parcelable {
       this.providers.add(provider);
     }
 
-    N = in.readInt();
+    N = readCount(in);
     this.services = new ArrayList<>(N);
     while (N-- > 0) {
       Service service = new Service(in);
@@ -192,7 +200,7 @@ public class BPackage implements Parcelable {
       this.services.add(service);
     }
 
-    N = in.readInt();
+    N = readCount(in);
     this.instrumentation = new ArrayList<>(N);
     while (N-- > 0) {
       Instrumentation instrumentation = new Instrumentation(in);
@@ -200,7 +208,7 @@ public class BPackage implements Parcelable {
       this.instrumentation.add(instrumentation);
     }
 
-    N = in.readInt();
+    N = readCount(in);
     this.permissions = new ArrayList<>(N);
     while (N-- > 0) {
       Permission permission = new Permission(in);
@@ -208,7 +216,7 @@ public class BPackage implements Parcelable {
       this.permissions.add(permission);
     }
 
-    N = in.readInt();
+    N = readCount(in);
     this.permissionGroups = new ArrayList<>(N);
     while (N-- > 0) {
       PermissionGroup permissionGroup = new PermissionGroup(in);
@@ -257,8 +265,8 @@ public class BPackage implements Parcelable {
 
     public Activity(Parcel parcel) {
       super(parcel);
-      this.info = parcel.readParcelable(ActivityInfo.class.getClassLoader());
-      int N = parcel.readInt();
+      this.info = java.util.Objects.requireNonNull(parcel.readParcelable(ActivityInfo.class.getClassLoader()));
+      int N = readCount(parcel);
       this.intents = new ArrayList<>(N);
       while (N-- > 0) {
         IntentInfo intentInfo = parcel.readParcelable(BPackage.class.getClassLoader());
@@ -284,8 +292,8 @@ public class BPackage implements Parcelable {
 
     public Service(Parcel parcel) {
       super(parcel);
-      info = parcel.readParcelable(ServiceInfo.class.getClassLoader());
-      int N = parcel.readInt();
+      this.info = java.util.Objects.requireNonNull(parcel.readParcelable(ServiceInfo.class.getClassLoader()));
+      int N = readCount(parcel);
       intents = new ArrayList<>(N);
       while (N-- > 0) {
         IntentInfo intentInfo = parcel.readParcelable(BPackage.class.getClassLoader());
@@ -311,8 +319,8 @@ public class BPackage implements Parcelable {
 
     public Provider(Parcel parcel) {
       super(parcel);
-      info = parcel.readParcelable(ProviderInfo.class.getClassLoader());
-      int N = parcel.readInt();
+      this.info = java.util.Objects.requireNonNull(parcel.readParcelable(ProviderInfo.class.getClassLoader()));
+      int N = readCount(parcel);
       intents = new ArrayList<>(N);
       while (N-- > 0) {
         IntentInfo intentInfo = parcel.readParcelable(BPackage.class.getClassLoader());
@@ -338,8 +346,8 @@ public class BPackage implements Parcelable {
 
     public Instrumentation(Parcel parcel) {
       super(parcel);
-      this.info = parcel.readParcelable(InstrumentationInfo.class.getClassLoader());
-      int N = parcel.readInt();
+      this.info = java.util.Objects.requireNonNull(parcel.readParcelable(InstrumentationInfo.class.getClassLoader()));
+      int N = readCount(parcel);
       this.intents = new ArrayList<>(N);
       while (N-- > 0) {
         IntentInfo intentInfo = parcel.readParcelable(BPackage.class.getClassLoader());
@@ -365,8 +373,8 @@ public class BPackage implements Parcelable {
 
     public Permission(Parcel parcel) {
       super(parcel);
-      this.info = parcel.readParcelable(Permission.class.getClassLoader());
-      int N = parcel.readInt();
+      this.info = java.util.Objects.requireNonNull(parcel.readParcelable(Permission.class.getClassLoader()));
+      int N = readCount(parcel);
       this.intents = new ArrayList<>(N);
       while (N-- > 0) {
         IntentInfo intentInfo = parcel.readParcelable(BPackage.class.getClassLoader());
@@ -392,8 +400,8 @@ public class BPackage implements Parcelable {
 
     public PermissionGroup(Parcel parcel) {
       super(parcel);
-      this.info = parcel.readParcelable(PermissionGroup.class.getClassLoader());
-      int N = parcel.readInt();
+      this.info = java.util.Objects.requireNonNull(parcel.readParcelable(PermissionGroup.class.getClassLoader()));
+      int N = readCount(parcel);
       this.intents = new ArrayList<>(N);
       while (N-- > 0) {
         IntentInfo intentInfo = parcel.readParcelable(BPackage.class.getClassLoader());
@@ -523,7 +531,7 @@ public class BPackage implements Parcelable {
     }
 
     protected IntentInfo(Parcel in) {
-      this.intentFilter = in.readParcelable(BPackage.class.getClassLoader());
+      this.intentFilter = java.util.Objects.requireNonNull(in.readParcelable(BPackage.class.getClassLoader()));
       this.hasDefault = in.readByte() != 0;
       this.labelRes = in.readInt();
       this.nonLocalizedLabel = in.readString();

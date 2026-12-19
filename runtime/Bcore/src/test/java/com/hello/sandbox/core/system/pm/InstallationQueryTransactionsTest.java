@@ -12,6 +12,8 @@ import android.os.Parcel;
 import com.hello.sandbox.SandBoxCore;
 import com.hello.sandbox.app.configuration.ClientConfiguration;
 import com.hello.sandbox.core.env.BEnvironment;
+import com.hello.sandbox.core.system.BProcessManagerService;
+import com.hello.sandbox.core.system.ProcessRecord;
 import com.hello.sandbox.core.system.user.BUserHandle;
 import com.hello.sandbox.core.system.user.BUserManagerService;
 import com.hello.sandbox.entity.pm.InstallOption;
@@ -33,6 +35,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Predicate;
 import org.json.JSONObject;
 import org.junit.Before;
@@ -72,15 +75,13 @@ public class InstallationQueryTransactionsTest {
     FileUtils.deleteDir(BEnvironment.getVirtualRoot());
     FileUtils.deleteDir(InstallationQueryStore.root(dataDir).toFile());
     BEnvironment.load();
-    pm = BPackageManagerService.get();
-    pm.mPackages.clear();
+    startPm();
     ReflectionHelpers.setField(BUserManagerService.get(), "mUsers", new java.util.HashMap<>());
     ReflectionHelpers.setField(BUserManagerService.get(), "mPendingDeletions", new java.util.HashMap<>());
     ReflectionHelpers.setField(BUserManagerService.get(), "mLastGeneration", 0L);
     BUserManagerService.get().systemReady();
     BUserManagerService.get().createUser(0);
     BUserManagerService.get().createUser(1);
-    ReflectionHelpers.<List<PackageMonitor>>getField(pm, "mPackageMonitors").clear();
     XposedConfig config = new XposedConfig();
     ReflectionHelpers.setField(BXposedManagerService.get(), "mXposedConfig", config);
     fixtureApk = new File(System.getProperty("gtp.query.fixture.apk"));
@@ -95,6 +96,10 @@ public class InstallationQueryTransactionsTest {
     archive.applicationInfo.sourceDir = fixtureApk.getAbsolutePath();
     archive.applicationInfo.publicSourceDir = fixtureApk.getAbsolutePath();
     shadowOf(application.getPackageManager()).setPackageArchiveInfo(fixtureApk.getAbsolutePath(), archive);
+  }
+
+  private void startPm() {
+    pm = BPackageManagerService.sService = new BPackageManagerService();
     pm.addPackageMonitor(new PackageMonitor() {
       @Override public void onPackageInstalled(String name, int user) { assertFalse(Thread.holdsLock(pm.mPackages)); }
       @Override public void onPackageUninstalled(String name, boolean all, int user) {
@@ -248,16 +253,17 @@ public class InstallationQueryTransactionsTest {
     assertFalse(query(FIXTURE, 0).getJSONObject("record").getBoolean("officialHookEnabled"));
   }
 
-  @Test public void firstSecondaryCallbackFailureKeepsBothRealPackagesAndNeverInvokesBadCleanup() throws Exception {
+  @Test public void nullSignatureIsQuarantinedBeforePublicationAndLaterPackagesStillLoad() throws Exception {
     BPackageSettings first = source("a.query.callback", 3, 0); publish(first, 0);
-    first.pkg.mSignatures = new Signature[]{null}; // Decodable source metadata; getInstallation callback fails.
+    first.pkg.mSignatures = new Signature[]{null};
     assertTrue(first.save());
     BPackageSettings second = source("z.query.healthy", 8, 0); publish(second, 0);
     byte[] firstBytes = Files.readAllBytes(BEnvironment.getPackageConf(first.pkg.packageName).toPath());
     byte[] secondBytes = Files.readAllBytes(BEnvironment.getPackageConf(second.pkg.packageName).toPath());
     pm.mPackages.clear();
     pm.getSettings().scanPackage();
-    assertTrue(pm.mPackages.containsKey(first.pkg.packageName));
+    assertFalse(pm.mPackages.containsKey(first.pkg.packageName));
+    assertThrows(IllegalStateException.class, () -> pm.getPackageInstallation(first.pkg.packageName, 0));
     assertTrue(pm.mPackages.containsKey(second.pkg.packageName));
     assertTrue(removed.isEmpty());
     assertArrayEquals(firstBytes, Files.readAllBytes(BEnvironment.getPackageConf(first.pkg.packageName).toPath()));
@@ -265,6 +271,318 @@ public class InstallationQueryTransactionsTest {
     assertTrue(new File(BEnvironment.getDataDir(first.pkg.packageName, 0), "fixture-retention.marker").isFile());
     assertEquals("unknown", query(first.pkg.packageName, 0).getString("status"));
     assertEquals(8, query(second.pkg.packageName, 0).getJSONObject("record").getInt("versionCode"));
+  }
+
+  private static byte[] encode(BPackageSettings settings) {
+    Parcel parcel = Parcel.obtain();
+    try { settings.writeToParcel(parcel, 0); return parcel.marshall(); }
+    finally { parcel.recycle(); }
+  }
+
+  private static Path marker(String name, int user) {
+    return new File(BEnvironment.getDataDir(name, user), "fixture-retention.marker").toPath();
+  }
+
+  private void assertRetained(String name, byte[] bytes) throws Exception {
+    assertArrayEquals(bytes, Files.readAllBytes(BEnvironment.getPackageConf(name).toPath()));
+    for (int user : new int[]{0, 1}) {
+      assertArrayEquals(new byte[]{1, 4, 9}, Files.readAllBytes(marker(name, user)));
+      assertEquals("unknown", query(name, user).getString("status"));
+    }
+    assertTrue(removed.toString(), removed.isEmpty());
+  }
+
+  /** Populate the real process tables; PID zero never sends a signal to the host. */
+  private List<ProcessRecord> trackProcesses(BPackageSettings settings) {
+    BProcessManagerService processes = BProcessManagerService.get();
+    List<ProcessRecord> pids = ReflectionHelpers.getField(processes, "mPidsSelfLocked");
+    Map<Integer, Map<String, ProcessRecord>> byUid = ReflectionHelpers.getField(processes, "mProcessMap");
+    for (int user : settings.getUserIds()) {
+      ProcessRecord process = new ProcessRecord(settings.pkg.applicationInfo, settings.pkg.packageName);
+      process.buid = settings.getInstallation(user).virtualUid;
+      process.userId = user;
+      byUid.put(process.buid, Collections.singletonMap(process.processName, process));
+      pids.add(process);
+    }
+    return pids;
+  }
+
+  @SuppressWarnings("removal")
+  @Test public void transientReadFaultKeepsBothLiveUsersUntilRescanUpgradeAndExplicitRemoval() throws Exception {
+    BPackageSettings last = source(FIXTURE, 5, 0, 1);
+    last.setOfficialHookEnabled(false, 1);
+    last.setHidden(true, 1);
+    last.setStopped(false, 0);
+    assertTrue(last.save());
+    publish(last, 0);
+    List<ProcessRecord> pids = trackProcesses(last);
+    Path conf = BEnvironment.getPackageConf(FIXTURE).toPath();
+    Path base = BEnvironment.getBaseApkDir(FIXTURE).toPath();
+    Path split = BEnvironment.getSplitApkFile(FIXTURE, 0).toPath();
+    Files.createDirectories(split.getParent());
+    Files.write(base, new byte[]{7}); Files.write(split, new byte[]{8});
+    byte[] before = Files.readAllBytes(conf);
+    boolean[] injected = {false};
+    SecurityManager previous = System.getSecurityManager();
+    System.setSecurityManager(new SecurityManager() {
+      @Override public void checkPermission(Permission permission) {}
+      @Override public void checkRead(String file) {
+        if (!conf.toString().equals(file)) return;
+        for (StackTraceElement frame : Thread.currentThread().getStackTrace()) {
+          if (frame.getClassName().equals("java.io.FileInputStream")) {
+            injected[0] = true;
+            throw new SecurityException("fixture package read temporarily denied");
+          }
+        }
+      }
+    });
+    try { pm.getSettings().scanPackage(FIXTURE); }
+    finally { System.setSecurityManager(previous); }
+    assertTrue(injected[0]);
+    assertSame(last, pm.getBPackageSetting(FIXTURE));
+    assertTrue(pm.isInstalled(FIXTURE, 1));
+    assertEquals(110001, pm.getPackageInstallation(FIXTURE, 1).virtualUid);
+    assertFalse(pm.installPackage(request()).success);
+    assertThrows(IllegalStateException.class, () -> pm.setOfficialHookEnabled(FIXTURE, 1, true));
+    assertThrows(IllegalStateException.class, () -> pm.uninstallPackageAsUser(FIXTURE, 1));
+    assertThrows(IllegalStateException.class, () -> pm.uninstallPackage(FIXTURE));
+    assertThrows(IllegalStateException.class, () -> pm.clearPackage(FIXTURE, 1));
+    assertRetained(FIXTURE, before);
+    assertArrayEquals(new byte[]{7}, Files.readAllBytes(base));
+    assertArrayEquals(new byte[]{8}, Files.readAllBytes(split));
+    assertEquals(2, pids.size());
+    for (int user : new int[]{0, 1}) {
+      assertNotNull(BProcessManagerService.get().findProcessRecord(FIXTURE, FIXTURE, user));
+    }
+    pm.getSettings().scanPackage();
+    assertEquals(5, query(FIXTURE, 1).getJSONObject("record").getInt("versionCode"));
+    assertFalse(pm.getBPackageSetting(FIXTURE).getStopped(0));
+    assertTrue(pm.getBPackageSetting(FIXTURE).getHidden(1));
+    assertEquals(2, pids.size());
+    assertTrue(pm.installPackage(request()).success);
+    assertTrue(pids.isEmpty());
+    assertEquals(17, query(FIXTURE, 1).getJSONObject("record").getInt("versionCode"));
+    assertEquals(110001, persisted(FIXTURE).getInstallation(1).virtualUid);
+    assertFalse(persisted(FIXTURE).getInstallation(1).officialHookEnabled);
+    trackProcesses(pm.getBPackageSetting(FIXTURE));
+    pm.uninstallPackageAsUser(FIXTURE, 0);
+    assertEquals(1, pids.size()); assertEquals(1, pids.get(0).userId);
+    assertFalse(Files.exists(marker(FIXTURE, 0))); assertTrue(Files.exists(marker(FIXTURE, 1)));
+    assertEquals("not_installed", query(FIXTURE, 0).getString("status"));
+    assertTrue(pm.isInstalled(FIXTURE, 1));
+    pm.uninstallPackage(FIXTURE);
+    assertTrue(pids.isEmpty());
+    assertEquals(Arrays.asList(FIXTURE + ":0", FIXTURE + ":1"), removed);
+    assertFalse(Files.exists(conf.getParent())); assertFalse(Files.exists(marker(FIXTURE, 1)));
+    assertEquals("not_installed", query(FIXTURE, 1).getString("status"));
+    System.out.println("SCAN_IO hot users=0,1 retained; recovered upgrade=17 removals=" + removed);
+  }
+
+  @Test public void truncatedColdSourceCannotBeOverwrittenOrAuthorizeUserCleanup() throws Exception {
+    assertTrue(pm.installPackage(request()).success);
+    PackageInstallRequest other = request(); other.userId = 1;
+    assertTrue(pm.installPackage(other).success);
+    int appId = pm.getAppId(FIXTURE);
+    for (int user : new int[]{0, 1}) Files.write(marker(FIXTURE, user), new byte[]{1, 4, 9});
+    Path conf = BEnvironment.getPackageConf(FIXTURE).toPath();
+    byte[] original = Files.readAllBytes(conf);
+    byte[] uidBytes = Files.readAllBytes(BEnvironment.getUidConf().toPath());
+    byte[] truncated = Arrays.copyOf(original, original.length / 2);
+    Files.write(conf, truncated);
+    BPackageSettings next = source("z.query.healthy", 4, 0); publish(next, 0);
+    next.pkg.mVersionCode = 9; assertTrue(next.save());
+    startPm();
+    pm.systemReady();
+    assertNull(pm.getBPackageSetting(FIXTURE));
+    assertThrows(IllegalStateException.class, () -> pm.isInstalled(FIXTURE, 0));
+    assertThrows(IllegalStateException.class, () -> pm.getPackageInstallation(FIXTURE, 1));
+    assertEquals(9, pm.getPackageInstallation(next.pkg.packageName, 0).versionCode);
+    assertEquals(9, query(next.pkg.packageName, 0).getJSONObject("record").getInt("versionCode"));
+    assertFalse(pm.installPackage(request()).success);
+    assertArrayEquals(uidBytes, Files.readAllBytes(BEnvironment.getUidConf().toPath()));
+    assertRetained(FIXTURE, truncated);
+    BUserManagerService users = BUserManagerService.get();
+    long ticket = users.getUserInfo(1).createTime;
+    assertThrows(IllegalStateException.class, () -> users.deleteUser(1, ticket));
+    assertTrue(users.matchesPendingUserDeletion(1, ticket));
+    assertRetained(FIXTURE, truncated);
+    Files.write(conf, original);
+    pm.getSettings().scanPackage(FIXTURE);
+    assertEquals(appId, pm.getAppId(FIXTURE));
+    assertEquals(17, query(FIXTURE, 0).getJSONObject("record").getInt("versionCode"));
+    assertEquals(BUserHandle.getUid(1, appId), persisted(FIXTURE).getInstallation(1).virtualUid);
+    users.deleteUser(1, ticket);
+    assertNull(users.getPendingUserDeletion(1));
+    assertFalse(persisted(FIXTURE).userState.containsKey(1));
+    assertTrue(Files.exists(marker(FIXTURE, 0)));
+    assertEquals(Collections.singletonList(FIXTURE + ":1"), removed);
+    System.out.println("SCAN_COLD truncated retained; next=9 recoveredAppId=" + appId + " deletionRetry=" + removed);
+  }
+
+  @Test public void malformedOrMisplacedParcelCannotReplaceTheLastGoodRegistration() throws Exception {
+    BPackageSettings last = source(FIXTURE, 5, 0, 1); publish(last, 0);
+    BPackageSettings other = source("z.query.different", 12, 0); publish(other, 0);
+    Path conf = BEnvironment.getPackageConf(FIXTURE).toPath();
+    byte[] original = Files.readAllBytes(conf);
+    List<byte[]> broken = new ArrayList<>();
+    broken.add(encode(other));
+    BPackageSettings candidate = persisted(FIXTURE);
+    candidate.pkg.applicationInfo.packageName = other.pkg.packageName; broken.add(encode(candidate));
+    candidate = persisted(FIXTURE); candidate.installOption = null; broken.add(encode(candidate));
+    candidate = persisted(FIXTURE); candidate.userState.get(1).virtualUid = 10001; broken.add(encode(candidate));
+    Parcel invalid = Parcel.obtain();
+    try {
+      invalid.writeInt(0); invalid.writeInt(3); broken.add(invalid.marshall());
+      invalid.setDataSize(0); invalid.setDataPosition(0);
+      last.writeToParcel(invalid, 0); invalid.writeInt(42); broken.add(invalid.marshall());
+      // Drop the suffix and the required V3 origin count, leaving a valid Parcel envelope.
+      invalid.setDataSize(invalid.dataSize() - 8);
+      broken.add(invalid.marshall());
+      invalid.setDataPosition(invalid.dataSize());
+      invalid.writeInt(Integer.MAX_VALUE); broken.add(invalid.marshall());
+    } finally { invalid.recycle(); }
+    for (byte[] bytes : broken) {
+      Files.write(conf, bytes);
+      pm.getSettings().scanPackage(FIXTURE);
+      assertSame(last, pm.getBPackageSetting(FIXTURE));
+      assertSame(other, pm.getBPackageSetting(other.pkg.packageName));
+      assertEquals(12, query(other.pkg.packageName, 0).getJSONObject("record").getInt("versionCode"));
+      assertRetained(FIXTURE, bytes);
+      Files.write(conf, original);
+      pm.getSettings().scanPackage(FIXTURE);
+      last = pm.getBPackageSetting(FIXTURE);
+      assertEquals(5, query(FIXTURE, 1).getJSONObject("record").getInt("versionCode"));
+    }
+    System.out.println("SCAN_INVALID rejected=" + broken.size() + " recoveredEach=true");
+  }
+
+  @Test public void legacyBackupWinsAndInterruptedWritesAreNeverPublished() throws Exception {
+    BPackageSettings previous = source(FIXTURE, 5, 0, 1); publish(previous, 0);
+    Path conf = BEnvironment.getPackageConf(FIXTURE).toPath();
+    Path bak = conf.resolveSibling("package.conf.bak"), pending = conf.resolveSibling("package.conf.new");
+    byte[] committed = Files.readAllBytes(conf);
+    BPackageSettings candidate = persisted(FIXTURE); candidate.pkg.mVersionCode = 19;
+    byte[] unfinished = encode(candidate);
+    Files.move(conf, bak);
+    Files.write(conf, unfinished); Files.write(pending, unfinished);
+    startPm(); pm.systemReady();
+    assertArrayEquals(committed, Files.readAllBytes(conf));
+    assertFalse(Files.exists(bak)); assertFalse(Files.exists(pending));
+    assertEquals(5, pm.getPackageInstallation(FIXTURE, 1).versionCode);
+    Files.move(conf, bak);
+    pm.getSettings().scanPackage(FIXTURE);
+    assertArrayEquals(committed, Files.readAllBytes(conf));
+    Files.write(pending, unfinished);
+    pm.getSettings().scanPackage(FIXTURE);
+    assertEquals(5, query(FIXTURE, 0).getJSONObject("record").getInt("versionCode"));
+    assertFalse(Files.exists(pending));
+    Files.write(bak, Arrays.copyOf(committed, 7));
+    pm.getSettings().scanPackage(FIXTURE);
+    assertRetained(FIXTURE, committed);
+    assertArrayEquals(Arrays.copyOf(committed, 7), Files.readAllBytes(bak));
+    Files.delete(bak); Files.delete(conf); Files.write(pending, unfinished);
+    startPm(); pm.systemReady();
+    assertNull(pm.getBPackageSetting(FIXTURE));
+    assertFalse(pm.installPackage(request()).success);
+    assertFalse(Files.exists(conf)); assertArrayEquals(unfinished, Files.readAllBytes(pending));
+    assertEquals("unknown", query(FIXTURE, 1).getString("status"));
+    Files.write(conf, committed);
+    pm.getSettings().scanPackage(FIXTURE);
+    assertFalse(Files.exists(pending));
+    assertEquals(5, query(FIXTURE, 1).getJSONObject("record").getInt("versionCode"));
+    assertTrue(removed.isEmpty());
+    System.out.println("SCAN_ATOMIC legacyOnly+legacyOverBase+baseWithPending=5 pendingOnly=unknown badBackup=retained");
+  }
+
+  @Test public void failedReentrantScanCannotLetOuterInstallCertifyStaleFacts() throws Exception {
+    BPackageSettings previous = source(FIXTURE, 5, 0, 1); publish(previous, 0);
+    pm.addPackageMonitor(new PackageMonitor() {
+      @Override public void onPackageInstalled(String name, int user) {
+        Path conf = BEnvironment.getPackageConf(name).toPath();
+        Path saved = conf.resolveSibling("temporarily-unavailable");
+        try {
+          Files.move(conf, saved);
+          try { pm.getSettings().scanPackage(name); }
+          finally { Files.move(saved, conf); }
+        } catch (java.io.IOException e) { throw new AssertionError(e); }
+      }
+      @Override public void onPackageUninstalled(String name, boolean all, int user) {}
+    });
+    assertTrue(pm.installPackage(request()).success);
+    assertEquals(17, persisted(FIXTURE).pkg.mVersionCode);
+    assertEquals("unknown", query(FIXTURE, 0).getString("status"));
+    assertEquals("unknown", query(FIXTURE, 1).getString("status"));
+    assertTrue(removed.isEmpty());
+    pm.getSettings().scanPackage();
+    assertEquals(17, query(FIXTURE, 1).getJSONObject("record").getInt("versionCode"));
+  }
+
+  @Test public void unrelatedInstallPreservesTheColdUnreadablePackagesUidReservation() throws Exception {
+    String name = "a.query.reserved";
+    BPackageSettings original = source(name, 6, 0, 1);
+    original.appId = 0;
+    assertTrue(pm.getSettings().registerAppIdLPw(original));
+    assertEquals(10001, original.appId);
+    publish(original, 0);
+    Path conf = BEnvironment.getPackageConf(name).toPath();
+    Path saved = conf.resolveSibling("package.conf.held");
+    Files.move(conf, saved);
+    startPm(); pm.systemReady();
+    assertThrows(IllegalStateException.class, () -> pm.getPackageInstallation(name, 0));
+    assertTrue(pm.installPackage(request()).success);
+    assertNotEquals(original.appId, pm.getAppId(FIXTURE));
+    assertTrue(Files.exists(saved));
+    Parcel ids = Parcel.obtain();
+    try {
+      byte[] bytes = Files.readAllBytes(BEnvironment.getUidConf().toPath());
+      ids.unmarshall(bytes, 0, bytes.length); ids.setDataPosition(0);
+      ids.readInt();
+      Map<?, ?> reserved = ids.readHashMap(getClass().getClassLoader());
+      assertEquals(original.appId - android.os.Process.FIRST_APPLICATION_UID, reserved.get(name));
+    } finally { ids.recycle(); }
+    Files.move(saved, conf);
+    pm.getSettings().scanPackage(name);
+    assertEquals(110001, pm.getPackageInstallation(name, 1).virtualUid);
+    assertEquals(17, pm.getPackageInstallation(FIXTURE, 0).versionCode);
+    assertTrue(removed.isEmpty());
+  }
+
+  @Test public void wrongSystemReplacementCannotStopTheRegisteredPackageOrAllocateTheOtherIdentity() throws Exception {
+    String name = "sample.query.system";
+    BPackageSettings last = source(name, 5, 0, 1);
+    last.installOption.flags = InstallOption.FLAG_SYSTEM;
+    last.pkg.baseCodePath = new File(dataDir, "old-system-base.apk").getAbsolutePath();
+    assertTrue(last.save()); publish(last, 0);
+    byte[] before = Files.readAllBytes(BEnvironment.getPackageConf(name).toPath());
+    PackageInfo changed = new PackageInfo();
+    changed.packageName = name;
+    changed.applicationInfo = new ApplicationInfo(last.pkg.applicationInfo);
+    changed.applicationInfo.sourceDir = fixtureApk.getAbsolutePath(); // Parses as FIXTURE, not name.
+    shadowOf(application.getPackageManager()).installPackage(changed);
+    List<ProcessRecord> pids = trackProcesses(last);
+    try {
+      pm.getSettings().scanPackage(name);
+      assertSame(last, pm.getBPackageSetting(name));
+      assertNull(pm.getBPackageSetting(FIXTURE));
+      assertRetained(name, before);
+      assertEquals(2, pids.size());
+      assertFalse(BEnvironment.getUidConf().exists());
+    } finally {
+      pids.clear();
+      ReflectionHelpers.<Map<?, ?>>getField(BProcessManagerService.get(), "mProcessMap").clear();
+    }
+  }
+
+  @Test public void secondaryFactRejectionDoesNotQuarantineAnOtherwiseValidRegistration() throws Exception {
+    BPackageSettings settings = source(FIXTURE, 5, 0); publish(settings, 0);
+    settings.pkg.setSignatures(new Signature[0]);
+    assertTrue(settings.save());
+    startPm(); pm.systemReady();
+    assertTrue(pm.isInstalled(FIXTURE, 0));
+    assertEquals("unknown", query(FIXTURE, 0).getString("status"));
+    assertTrue(removed.isEmpty());
+    assertTrue(pm.installPackage(request()).success);
+    assertEquals(17, query(FIXTURE, 0).getJSONObject("record").getInt("versionCode"));
   }
 
   @Test public void queryEnumerationFailureDoesNotHideAnyValidSourcePackage() throws Exception {

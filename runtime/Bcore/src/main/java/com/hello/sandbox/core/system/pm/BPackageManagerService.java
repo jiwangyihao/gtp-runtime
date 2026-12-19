@@ -56,8 +56,8 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
   public static final String TAG = "BPackageManagerService";
   public static BPackageManagerService sService = new BPackageManagerService();
   final Object mInstallLock = new Object();
-  private final Settings mSettings = new Settings(mInstallLock);
-  private final ComponentResolver mComponentResolver;
+  private final ComponentResolver mComponentResolver = new ComponentResolver();
+  private final Settings mSettings = new Settings(mInstallLock, mComponentResolver);
   private static final BUserManagerService sUserManager = BUserManagerService.get();
   private final List<PackageMonitor> mPackageMonitors = new ArrayList<>();
 
@@ -75,6 +75,7 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
       for (BPackageSettings settings : mPackages.values()) {
         if (settings.userState.containsKey(userId)) return true;
       }
+      mSettings.requireCompleteRegistryLP();
       return false;
     }
   }
@@ -91,7 +92,6 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
   }
 
   public BPackageManagerService() {
-    mComponentResolver = new ComponentResolver();
     IntentFilter filter = new IntentFilter();
     filter.addAction("android.intent.action.PACKAGE_ADDED");
     filter.addAction("android.intent.action.PACKAGE_REMOVED");
@@ -553,7 +553,7 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
   public PackageInstallation getPackageInstallation(String packageName, int userId) {
     if (!sUserManager.exists(userId)) return null;
     synchronized (mPackages) {
-      BPackageSettings settings = mPackages.get(packageName);
+      BPackageSettings settings = mSettings.lookupLP(packageName);
       return settings == null ? null : settings.getInstallation(userId);
     }
   }
@@ -562,6 +562,7 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
   public void setOfficialHookEnabled(String packageName, int userId, boolean enabled) {
     synchronized (mInstallLock) {
       synchronized (mPackages) {
+        mSettings.requireReadableLP(packageName);
         BPackageSettings settings = mPackages.get(packageName);
         if (settings == null || !settings.getInstalled(userId)) {
           throw new IllegalArgumentException("package is not installed for user: " + packageName);
@@ -590,6 +591,7 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
   private void uninstallPackageAsUserLocked(String packageName, int userId, boolean deletingUser) {
     boolean removeApp;
     synchronized (mPackages) {
+      mSettings.requireReadableLP(packageName);
       BPackageSettings ps = mPackages.get(packageName);
       if (ps == null) return;
       if (deletingUser) {
@@ -624,7 +626,10 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
   public void uninstallPackage(String packageName) {
     synchronized (mInstallLock) {
       BPackageSettings ps;
-      synchronized (mPackages) { ps = mPackages.get(packageName); }
+      synchronized (mPackages) {
+        mSettings.requireReadableLP(packageName);
+        ps = mPackages.get(packageName);
+      }
       if (ps == null) return;
       try (InstallationQueryPublisher query = InstallationQueryPublisher.begin(
           new File(SandBoxCore.getContext().getApplicationInfo().dataDir), packageName,
@@ -655,13 +660,16 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
 
   @Override
   public void clearPackage(String packageName, int userId) {
-    if (!isInstalled(packageName, userId)) {
-      return;
+    synchronized (mInstallLock) {
+      BPackageSettings ps;
+      synchronized (mPackages) {
+        mSettings.requireReadableLP(packageName);
+        if (!isInstalled(packageName, userId)) return;
+        ps = mPackages.get(packageName);
+      }
+      BProcessManagerService.get().killPackageAsUser(packageName, userId);
+      BPackageInstallerService.get().clearPackage(ps, userId);
     }
-    BProcessManagerService.get().killPackageAsUser(packageName, userId);
-    BPackageSettings ps = mPackages.get(packageName);
-    if (ps == null) return;
-    int i = BPackageInstallerService.get().clearPackage(ps, userId);
   }
 
   @Override
@@ -686,9 +694,11 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
       try {
         final String[] packageNames;
         synchronized (mPackages) {
+          mSettings.requireCompleteRegistryLP();
           packageNames = mPackages.keySet().toArray(new String[0]);
         }
         for (String packageName : packageNames) uninstallPackageAsUserLocked(packageName, userId, true);
+        synchronized (mPackages) { mSettings.requireCompleteRegistryLP(); }
       } finally { invalidateUserQueryState(userId); }
     }
   }
@@ -697,7 +707,7 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
   public boolean isInstalled(String packageName, int userId) {
     if (!sUserManager.exists(userId)) return false;
     synchronized (mPackages) {
-      BPackageSettings ps = mPackages.get(packageName);
+      BPackageSettings ps = mSettings.lookupLP(packageName);
       if (ps == null) return false;
       return ps.getInstalled(userId);
     }
@@ -753,9 +763,6 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
       }
       int userId = request.userId;
       InstallOption option = request.option;
-      if (!sUserManager.exists(userId)) {
-        sUserManager.createUser(userId);
-      }
       prepared = preparePackage(request);
       File baseApk = prepared.baseApk;
 
@@ -787,6 +794,17 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
         return result.installError("parser apk error.");
       }
       result.packageName = parsed.packageName;
+      synchronized (mPackages) {
+        mSettings.requireReadableLP(parsed.packageName);
+        if (!mPackages.containsKey(parsed.packageName)
+            && !java.nio.file.Files.notExists(BEnvironment.getAppDir(parsed.packageName).toPath(),
+                java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+          return result.installError("existing package directory requires a successful scan");
+        }
+      }
+      if (!sUserManager.exists(userId)) {
+        sUserManager.createUser(userId);
+      }
       synchronized (mPackages) {
         BPackageSettings previous = mPackages.get(parsed.packageName);
         query = InstallationQueryPublisher.begin(
@@ -868,12 +886,12 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
         if (!settings.saveConfirmed()) {
           return result.installError("persist package installation error.");
         }
-        mPackages.put(settings.pkg.packageName, settings);
+        mSettings.putPackageLP(settings);
       }
-      mComponentResolver.removeAllComponents(settings.pkg);
-      mComponentResolver.addAllComponents(settings.pkg);
       onPackageInstalled(settings.pkg.packageName, userId);
       synchronized (mPackages) {
+        // A monitor may have re-entered the scanner while this transaction owned the view.
+        if (mSettings.isUnavailableLP(result.packageName)) return result;
         query.publish(user -> {
           BPackageSettings current = mPackages.get(result.packageName);
           return current == null ? null : current.getInstallation(user);
@@ -1062,9 +1080,5 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
   @Override
   public void systemReady() {
     mSettings.scanPackage();
-    for (BPackageSettings value : mPackages.values()) {
-      mComponentResolver.removeAllComponents(value.pkg);
-      mComponentResolver.addAllComponents(value.pkg);
-    }
   }
 }

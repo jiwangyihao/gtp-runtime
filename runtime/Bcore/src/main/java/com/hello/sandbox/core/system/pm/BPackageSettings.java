@@ -3,11 +3,13 @@ package com.hello.sandbox.core.system.pm;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.util.AtomicFile;
+import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
@@ -15,6 +17,7 @@ import java.util.Arrays;
 import java.util.UUID;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import com.hello.sandbox.core.env.BEnvironment;
@@ -218,6 +221,73 @@ public class BPackageSettings implements Parcelable {
     return state;
   }
 
+  static BPackageSettings readPackage(String name, BPackageSettings previous) throws IOException {
+    File file = BEnvironment.getPackageConf(name);
+    Path base = file.toPath();
+    Path backup = base.resolveSibling(file.getName() + ".bak");
+    Path pending = base.resolveSibling(file.getName() + ".new");
+    boolean legacy = !Files.notExists(backup, LinkOption.NOFOLLOW_LINKS);
+    Path committed = legacy ? backup : base;
+    if (!Files.isRegularFile(committed, LinkOption.NOFOLLOW_LINKS)) {
+      throw new IOException("missing or invalid committed package file");
+    }
+    AtomicFile atomic = new AtomicFile(file);
+    if (!legacy && Files.notExists(pending, LinkOption.NOFOLLOW_LINKS)) {
+      return decodePackage(atomic.readFully(), name, previous);
+    }
+    // openRead restores .bak over the base and discards .new. Validate before either
+    // destructive recovery step, then verify that AtomicFile actually completed it.
+    byte[] expected = Files.readAllBytes(committed);
+    BPackageSettings settings = decodePackage(expected, name, previous);
+    if (!Arrays.equals(expected, atomic.readFully())
+        || !Files.notExists(backup, LinkOption.NOFOLLOW_LINKS)
+        || !Files.notExists(pending, LinkOption.NOFOLLOW_LINKS)) {
+      throw new IOException("unconfirmed atomic package recovery");
+    }
+    return settings;
+  }
+
+  private static BPackageSettings decodePackage(byte[] bytes, String name, BPackageSettings previous)
+      throws IOException {
+    Parcel parcel = Parcel.obtain();
+    try {
+      try {
+        parcel.unmarshall(bytes, 0, bytes.length);
+      } catch (Error decodingFailure) {
+        // Some Parcel implementations wrap a corrupt input stream in an Error.
+        if (!(decodingFailure.getCause() instanceof IOException)) throw decodingFailure;
+        throw new IOException("unreadable package parcel", decodingFailure);
+      }
+      parcel.setDataPosition(0);
+      BPackageSettings settings = new BPackageSettings(parcel);
+      BPackage pkg = settings.pkg;
+      if (parcel.dataAvail() != 0 || pkg == null || !name.equals(pkg.packageName)
+          || pkg.applicationInfo == null || !name.equals(pkg.applicationInfo.packageName)
+          || settings.installOption == null || pkg.installOption == null
+          || pkg.installOption.flags != settings.installOption.flags
+          || pkg.baseCodePath == null || pkg.baseCodePath.isEmpty()
+          || pkg.splitNames == null || pkg.splitCodePaths == null
+          || settings.appId < android.os.Process.FIRST_APPLICATION_UID
+          || settings.appId >= BUserHandle.PER_USER_RANGE
+          || (previous != null && previous.appId != settings.appId) || settings.userState.isEmpty()) {
+        throw new IOException("invalid package registration or identity");
+      }
+      if (pkg.mSignatures != null) {
+        for (android.content.pm.Signature signature : pkg.mSignatures) {
+          if (signature == null) throw new IOException("null package signature");
+        }
+      }
+      for (Map.Entry<Integer, BPackageUserState> entry : settings.userState.entrySet()) {
+        int user = entry.getKey();
+        BPackageUserState state = entry.getValue();
+        int uid = user < 0 ? settings.appId : BUserHandle.getUid(user, settings.appId);
+        if (state.installed && state.virtualUid != uid) throw new IOException("invalid virtual UID");
+      }
+      pkg.mExtras = settings;
+      return settings;
+    } finally { parcel.recycle(); }
+  }
+
   private byte[] encodedSettings() {
     Parcel parcel = Parcel.obtain();
     try { writeToParcel(parcel, 0); return parcel.marshall(); }
@@ -331,26 +401,40 @@ public class BPackageSettings implements Parcelable {
     this.pkg = in.readParcelable(BPackage.class.getClassLoader());
     this.appId = in.readInt();
     this.installOption = in.readParcelable(InstallOption.class.getClassLoader());
-    int userStateSize = in.readInt();
-    this.userState = new HashMap<Integer, BPackageUserState>(userStateSize);
+    int userStateSize = BPackage.readCount(in);
     for (int i = 0; i < userStateSize; i++) {
       Integer key = (Integer) in.readValue(Integer.class.getClassLoader());
       BPackageUserState value = in.readParcelable(BPackageUserState.class.getClassLoader());
+      if (key == null || value == null || userState.containsKey(key)) {
+        throw new IllegalStateException("invalid package user state");
+      }
       this.userState.put(key, value);
     }
     if (version >= 2) {
-      int hookStateSize = in.readInt();
+      int hookStateSize = BPackage.readCount(in);
+      if (hookStateSize != userStateSize || hookStateSize > in.dataAvail() / 8) {
+        throw new IllegalStateException("incomplete package hook states");
+      }
+      HashSet<Integer> remaining = new HashSet<>(userState.keySet());
       for (int i = 0; i < hookStateSize; i++) {
         int userId = in.readInt();
-        boolean enabled = in.readByte() != 0;
-        BPackageUserState state = this.userState.get(userId);
-        if (state != null) state.officialHookEnabled = enabled;
+        byte enabled = in.readByte();
+        if (!remaining.remove(userId) || (enabled != 0 && enabled != 1)) {
+          throw new IllegalStateException("invalid package hook state");
+        }
+        userState.get(userId).officialHookEnabled = enabled != 0;
       }
     }
     if (version >= 3) {
-      int originSize = in.readInt();
+      int originSize = BPackage.readCount(in);
+      if (originSize > userStateSize) throw new IllegalStateException("invalid installation origin count");
       for (int i = 0; i < originSize; i++) {
-        installationOrigins.put(in.readInt(), in.readString());
+        if (in.dataAvail() < 8) throw new IllegalStateException("truncated installation origin");
+        int userId = in.readInt();
+        if (!userState.containsKey(userId) || installationOrigins.containsKey(userId)) {
+          throw new IllegalStateException("invalid installation origin user");
+        }
+        installationOrigins.put(userId, in.readString());
       }
     }
   }
