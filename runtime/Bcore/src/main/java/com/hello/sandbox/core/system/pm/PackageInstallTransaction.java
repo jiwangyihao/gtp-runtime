@@ -109,6 +109,10 @@ final class PackageInstallTransaction implements AutoCloseable {
     String name = loaded.pkg.packageName;
     Path root = BEnvironment.getAppDir(name).toPath();
     Path active = BEnvironment.getPackageGenerationDir(name).toPath();
+    // A failed publish and rollback can leave a readable rename. Confirm it before either
+    // scan path installs the record: first installs rename root, upgrades replace .active.
+    if (prior == null && !root.equals(active)) CopyExecutor.sync(root.getParent());
+    CopyExecutor.sync(root);
     if (root.equals(active)) {
       if (prior != null && prior.pkg.baseCodePath.startsWith(root.resolve(GENERATION).toString())) {
         throw new IOException("missing selector for active generation");
@@ -135,7 +139,6 @@ final class PackageInstallTransaction implements AutoCloseable {
       if (PackageUninstallTransaction.pending(name)) return;
       Path root = BEnvironment.getAppDir(name).toPath();
       Path active = BEnvironment.getPackageGenerationDir(name).toPath();
-      CopyExecutor.sync(root);
       discardSiblings(root, GENERATION, active);
       if (!root.equals(active) && Files.notExists(root.resolve("package.conf.uninstall"), NOFOLLOW_LINKS)) {
         // The first upgrade from the flat layout leaves these in place until the switch is durable.
@@ -143,7 +146,7 @@ final class PackageInstallTransaction implements AutoCloseable {
           discard(root.resolve(entry));
         }
       }
-    } catch (IOException | RuntimeException failure) {
+    } catch (RuntimeException failure) {
       Slog.w(TAG, "generation cleanup deferred: " + failure);
     }
   }

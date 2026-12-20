@@ -49,10 +49,7 @@ final class PackSources {
       name = (prefix.isEmpty() ? "" : "[镜像索引] ") + CommunityProtocol.text(CommunityProtocol.json(bytes), "name");
       // The mirror or release endpoint is a transport only, never the base of relative URLs.
       entries = CommunityProtocol.index(bytes, source.url, id, name);
-      for (int i = 0; i < entries.length(); i++) {
-        JSONObject entry = entries.getJSONObject(i);
-        if ("translation-pack".equals(entry.getString("type"))) byteLength(entry);
-      }
+      for (int i = 0; i < entries.length(); i++) byteLength(entries.getJSONObject(i));
     } catch (Exception error) {
       // Parser excerpts and subscription URLs can contain credentials.
       String message = "刷新失败（" + error.getClass().getSimpleName() + "），保留上次成功缓存";

@@ -43,9 +43,28 @@ public class InstallationQueryPublisherTest {
       assertEquals(hook, query(1).getJSONObject("record").getBoolean("officialHookEnabled"));
     }
     try (InstallationQueryPublisher publisher = InstallationQueryPublisher.begin(temp.getRoot(), PKG, Collections.singletonList(1), 1)) {
-      publisher.publish(1, null);
+      assertTrue(publisher.publishRemoval(1));
     }
     assertEquals("not_installed", query(1).getString("status"));
+  }
+
+  @Test public void missingSourceCannotInventOrReviveARemoval() throws Exception {
+    try (InstallationQueryPublisher publisher = InstallationQueryPublisher.begin(temp.getRoot(), PKG, Arrays.asList(0, 1), 3)) {
+      assertTrue(publisher.publish(0, installation(0, 7, true)));
+      assertTrue(publisher.publishRemoval(1));
+      // User 3's transaction is interrupted before it can publish any fact.
+    }
+    try (InstallationQueryPublisher publisher = InstallationQueryPublisher.existing(temp.getRoot(), PKG)) {
+      publisher.publish(user -> null);
+    }
+    assertEquals("unknown", query(0).getString("status"));
+    assertEquals("not_installed", query(1).getString("status"));
+    assertEquals("unknown", query(3).getString("status"));
+    InstallationQueryStore.invalidateUser(temp.getRoot(), 1);
+    try (InstallationQueryPublisher publisher = InstallationQueryPublisher.existing(temp.getRoot(), PKG)) {
+      publisher.publish(user -> null);
+    }
+    assertEquals("unknown", query(1).getString("status"));
   }
 
   @Test public void reloadCannotBackfillLegacySharedMetadata() throws Exception {

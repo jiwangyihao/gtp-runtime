@@ -89,6 +89,7 @@ public final class CommunityProtocol {
     schema(root, "gtp.community-index/v1");
     text(root, "id"); text(root, "name");
     JSONArray artifacts = root.getJSONArray("artifacts"), entries = new JSONArray();
+    URI base = new URI(https(indexUrl));
     Set<String> keys = new HashSet<>();
     for (int i = 0; i < artifacts.length(); i++) {
       JSONObject manifest = artifacts.getJSONObject(i);
@@ -98,7 +99,12 @@ public final class CommunityProtocol {
       String sha = text(artifact, "sha256").toLowerCase(Locale.ROOT);
       if (!sha.matches("[0-9a-f]{64}")) throw new JSONException("制品SHA256格式错误");
       JSONObject entry = entry(manifest, source, sourceName, sha, false);
-      entry.put("url", https(new URI(https(indexUrl)).resolve(text(artifact, "url")).toString()));
+      URI url = base.resolve(text(artifact, "url"));
+      // Check before normalization: an explicit empty port would otherwise disappear.
+      String authority = url.getRawAuthority();
+      if (url.getPort() == 0 || url.getPort() > 65535 || authority != null && authority.endsWith(":"))
+        throw new JSONException("制品地址端口无效");
+      entry.put("url", https(url.toString()));
       entry.put("manifest", manifest);
       if (!keys.add(entry.getString("key"))) throw new JSONException("索引包含重复制品pin");
       entries.put(entry);
@@ -112,37 +118,32 @@ public final class CommunityProtocol {
       throw new JSONException("未知制品类型: " + type);
     String id = text(manifest, "id"), version = text(manifest, "version");
     JSONArray packages = new JSONArray(), targets = manifest.getJSONArray("targets");
-    for (int i = 0; i < targets.length(); i++) {
-      Object target = targets.get(i);
-      String pkg = target instanceof JSONObject ? text((JSONObject) target, "packageName") : targets.getString(i);
-      validatePackage(pkg); packages.put(pkg);
-    }
     JSONObject entry = new JSONObject().put("key", key(source, type, id, version, sha)).put("id", id).put("type", type)
         .put("name", text(manifest, "name")).put("version", version).put("sourceId", source)
         .put("sourceName", sourceName).put("description", RuleFileValidator.optionalString(manifest, "description"))
         .put("license", text(manifest, "license")).put("authors", manifest.getJSONArray("authors"))
-        .put("homepage", RuleFileValidator.optionalString(manifest, "homepage")).put("targetPackages", packages)
+        .put("homepage", RuleFileValidator.optionalString(manifest, "homepage"))
         .put("sha256", sha).put("installed", false).put("updateAvailable", false);
     if (type.equals("translation-pack")) {
       if (targets.length() != 1) throw new JSONException("翻译包必须声明唯一目标");
       JSONObject target = targets.getJSONObject(0);
-      text(target, "engine");
-      RuleFileValidator.strings(target.getJSONArray("signatureSha256"), true);
-      for (int i = 0; i < target.getJSONArray("signatureSha256").length(); i++)
-        RuleFileValidator.hash(target.getJSONArray("signatureSha256").getString(i));
-      JSONObject engineHooks = new JSONObject();
-      if (manifest.has("engineHooks")) {
-        EngineHooksValidator.validate(manifest.getJSONObject("engineHooks"));
-        engineHooks = new JSONObject(manifest.getJSONObject("engineHooks").toString());
-      }
+      TranslationPack.validateDeclarations(manifest, target);
+      packages.put(target.getString("packageName"));
       entry.put("targetConstraints", new JSONObject(target.toString())).put("engine", target.getString("engine"))
           .put("webOrigins", manifest.has("web")
               ? new JSONArray(manifest.getJSONObject("web").getJSONArray("origins").toString()) : new JSONArray())
           .put("recommendedModules", manifest.has("modules")
               ? new JSONArray(manifest.getJSONArray("modules").toString()) : new JSONArray())
-          .put("engineHooks", engineHooks);
+          .put("engineHooks", manifest.has("engineHooks")
+              ? new JSONObject(manifest.getJSONObject("engineHooks").toString()) : new JSONObject());
+    } else {
+      for (int i = 0; i < targets.length(); i++) {
+        Object target = targets.get(i);
+        String pkg = target instanceof JSONObject ? text((JSONObject) target, "packageName") : targets.getString(i);
+        validatePackage(pkg); packages.put(pkg);
+      }
     }
-    return entry;
+    return entry.put("targetPackages", packages);
   }
 
   /** 宿主列表逐个核验制品；失败仍保留已安装元数据，让用户能够定位并移除坏包。 */

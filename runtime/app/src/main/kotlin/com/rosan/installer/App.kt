@@ -11,6 +11,7 @@ import com.kieronquinn.monetcompat.core.MonetCompat
 import com.rosan.installer.core.crash.CrashHandler
 import com.rosan.installer.core.env.AppConfig
 import com.rosan.installer.di.init.appModules
+import com.rosan.installer.ui.gtp.GtpHostViewModel.Companion.INSTALLATION_QUERY_PROCESS_SUFFIX
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
 import org.koin.core.context.startKoin
@@ -24,9 +25,12 @@ class App : Application() {
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
         val process = Application.getProcessName()
-        hostMain = process == base.packageName
+        val host = base.packageName
+        // The read-only launcher must not depend on container resources, even during attach.
+        if (process == host + INSTALLATION_QUERY_PROCESS_SUFFIX) return
+        hostMain = process == host
         containerChild = ContainerProcesses.needsEarlyAttach(
-            base.packageName, process, base.getString(com.hello.sandbox.R.string.black_box_service_name), ProxyManifest.FREE_COUNT,
+            host, process, base.getString(com.hello.sandbox.R.string.black_box_service_name), ProxyManifest.FREE_COUNT,
         )
         if (containerChild) VirtualContainerBootstrap.attach(base)
     }

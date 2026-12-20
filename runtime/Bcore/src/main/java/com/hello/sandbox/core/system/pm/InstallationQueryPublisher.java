@@ -15,11 +15,13 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.IntFunction;
+import java.util.function.IntPredicate;
 
 /** Writer-only adapter. All source mutations are serialized by the PM install lock. */
 public final class InstallationQueryPublisher implements AutoCloseable {
   private static final ThreadLocal<Set<String>> ACTIVE = ThreadLocal.withInitial(HashSet::new);
   private final Map<Integer, InstallationQueryStore.Mutation> mutations = new TreeMap<>();
+  private final Set<Integer> priorRemovals = new HashSet<>();
   private final String packageName;
   private final String ownerKey;
   private final boolean owner;
@@ -67,6 +69,7 @@ public final class InstallationQueryPublisher implements AutoCloseable {
       for (int user : scopes) {
         org.json.JSONObject observation = InstallationQueryStore.query(dataDir, user, pkg);
         String status = observation.optString("status"), reason = observation.optString("reason");
+        if ("not_installed".equals(status)) publisher.priorRemovals.add(user);
         // An unreadable record may hide an old success. Only a proven unusable view is optional.
         boolean oldKnownFact = !("unknown".equals(status) && ("isolated_record_missing".equals(reason)
             || "user_generation_changed".equals(reason) || "interrupted_transaction".equals(reason)));
@@ -84,13 +87,30 @@ public final class InstallationQueryPublisher implements AutoCloseable {
   }
 
   public void publish(IntFunction<PackageInstallation> installations) {
+    publishIf(user -> true, installations);
+  }
+
+  /** Skipped views close uncommitted: neither an installation nor a confirmed removal. */
+  void publishIf(IntPredicate visible, IntFunction<PackageInstallation> installations) {
     for (int user : mutations.keySet()) {
-      try { publish(user, installations.apply(user)); }
+      try {
+        if (visible.test(user)) publish(user, installations.apply(user));
+      }
       catch (RuntimeException e) { report("installation query callback failed", e); }
     }
   }
 
   public boolean publish(int user, PackageInstallation installation) {
+    // A missing source row can preserve a verified tombstone, never create one.
+    if (installation == null && !priorRemovals.contains(user)) return false;
+    return commit(user, installation);
+  }
+
+  boolean publishRemoval(int user) {
+    return commit(user, null);
+  }
+
+  private boolean commit(int user, PackageInstallation installation) {
     InstallationQueryStore.Mutation mutation = mutations.get(user);
     if (mutation == null) return false;
     try {

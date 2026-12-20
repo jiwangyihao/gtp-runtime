@@ -569,10 +569,8 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
         try (InstallationQueryPublisher query = InstallationQueryPublisher.begin(
             new File(SandBoxCore.getContext().getApplicationInfo().dataDir), packageName,
             Collections.singletonList(userId), userId)) {
-          if (!settings.persistOfficialHookEnabled(enabled, userId)) {
-            throw new IllegalStateException("cannot persist official Hook state for " + packageName);
-          }
-          query.publish(user -> settings.getInstallation(user));
+          settings.persistOfficialHookEnabled(enabled, userId);
+          query.publishIf(sUserManager::exists, settings::getInstallation);
         }
       }
     }
@@ -668,6 +666,12 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
       }
       invalidateUserQueryState(userId);
       try {
+        // A linked user root must never become an ancestor of a per-package deletion.
+        java.nio.file.Path deRoot = BEnvironment.getDeUserDir(userId).toPath();
+        if (Files.isSymbolicLink(deRoot)) {
+          try { Files.delete(deRoot); }
+          catch (IOException e) { throw new IllegalStateException("Cannot unlink " + deRoot, e); }
+        }
         java.util.Set<String> packageNames = new java.util.TreeSet<>();
         synchronized (mPackages) {
           mSettings.requireCompleteRegistryLP();
@@ -889,9 +893,10 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
               if (!mSettings.isUnavailableLP(parsed.packageName)) {
                 BPackageSettings current = mPackages.get(parsed.packageName);
                 if (transaction.isPublished()) {
-                  query.publish(user -> current == null ? null : current.getInstallation(user));
+                  query.publishIf(sUserManager::exists, user -> current == null ? null : current.getInstallation(user));
                 } else if (current != null) {
-                  for (int user : current.getUserIds()) query.publish(user, current.getInstallation(user));
+                  query.publishIf(user -> current.userState.containsKey(user) && sUserManager.exists(user),
+                      current::getInstallation);
                 }
               }
             }
@@ -1075,6 +1080,9 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
 
   @Override
   public void systemReady() {
-    mSettings.scanPackage();
+    synchronized (mInstallLock) {
+      mSettings.scanPackage();
+      sUserManager.retryPendingDeletions();
+    }
   }
 }

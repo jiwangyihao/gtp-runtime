@@ -184,18 +184,7 @@ public final class TranslationPack {
     CommunityProtocol.schema(manifest, "gtp.translation-pack/v1");
     for (String field : new String[]{"id", "version", "displayName", "license"}) CommunityProtocol.text(manifest, field);
     RuleFileValidator.optionalString(manifest, "description");
-    String homepage = RuleFileValidator.optionalString(manifest, "homepage");
-    if (!homepage.isEmpty()) secureUrl(homepage, false);
-    RuleFileValidator.strings(manifest.getJSONArray("authors"), true);
-    JSONObject target = manifest.getJSONObject("target");
-    RuleFileValidator.fields(target, "packageName", "signatureSha256", "engine", "versionCode", "versionName", "buildId");
-    CommunityProtocol.validatePackage(CommunityProtocol.text(target, "packageName"));
-    if (!"unity-il2cpp-tmp".equals(target.getString("engine"))) throw new IllegalArgumentException("未实现的引擎");
-    JSONArray signers = target.getJSONArray("signatureSha256");
-    RuleFileValidator.strings(signers, true);
-    for (int i = 0; i < signers.length(); i++) RuleFileValidator.hash(signers.getString(i));
-    if (target.has("versionCode")) RuleFileValidator.integer(target.get("versionCode"), 1, Integer.MAX_VALUE);
-    for (String field : new String[]{"versionName", "buildId"}) if (target.has(field)) CommunityProtocol.text(target, field);
+    validateDeclarations(manifest, manifest.getJSONObject("target"));
     RuleFileValidator.languages(manifest.getJSONObject("languages"));
     JSONObject listed = manifest.getJSONObject("files");
     for (Iterator<String> it = listed.keys(); it.hasNext();) {
@@ -216,6 +205,21 @@ public final class TranslationPack {
       if (manifest.has(field) && !paths.add(jsonReference(manifest.getString(field))))
         throw new IllegalArgumentException("重复数据清单引用");
     }
+  }
+
+  // Index entries advertise these declarations before the ZIP is available.
+  static void validateDeclarations(JSONObject manifest, JSONObject target) throws Exception {
+    String homepage = RuleFileValidator.optionalString(manifest, "homepage");
+    if (!homepage.isEmpty()) secureUrl(homepage, false);
+    RuleFileValidator.strings(manifest.getJSONArray("authors"), true);
+    RuleFileValidator.fields(target, "packageName", "signatureSha256", "engine", "versionCode", "versionName", "buildId");
+    CommunityProtocol.validatePackage(CommunityProtocol.text(target, "packageName"));
+    if (!"unity-il2cpp-tmp".equals(target.getString("engine"))) throw new IllegalArgumentException("未实现的引擎");
+    JSONArray signers = target.getJSONArray("signatureSha256");
+    RuleFileValidator.strings(signers, true);
+    for (int i = 0; i < signers.length(); i++) RuleFileValidator.hash(signers.getString(i));
+    if (target.has("versionCode")) RuleFileValidator.integer(target.get("versionCode"), 1, Integer.MAX_VALUE);
+    for (String field : new String[]{"versionName", "buildId"}) if (target.has(field)) CommunityProtocol.text(target, field);
     if (manifest.has("web")) {
       JSONObject web = manifest.getJSONObject("web");
       RuleFileValidator.fields(web, "origins");

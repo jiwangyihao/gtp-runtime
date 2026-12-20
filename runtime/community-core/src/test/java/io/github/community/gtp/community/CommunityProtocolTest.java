@@ -51,6 +51,21 @@ public class CommunityProtocolTest {
     assertThrows(Exception.class, () -> CommunityProtocol.https("C:/private/index.json"));
   }
 
+  @Test public void indexRejectsDamagedPackDeclarationsBeforeAdvertisingThem() throws Exception {
+    JSONObject badVersion = manifest(), badBuild = manifest();
+    badVersion.getJSONArray("targets").getJSONObject(0).put("versionCode", 0);
+    badBuild.getJSONArray("targets").getJSONObject(0).put("buildId", JSONObject.NULL);
+    for (JSONObject damaged : Arrays.asList(badVersion, badBuild,
+        manifest().put("authors", new JSONArray().put(17)),
+        manifest().put("homepage", "file:///pack"),
+        manifest().put("web", new JSONObject().put("origins", new JSONArray().put(17))),
+        manifest().put("modules", new JSONArray().put(new JSONObject().put("package", "invalid"))))) {
+      JSONObject broken = index().put("artifacts", new JSONArray().put(damaged));
+      assertThrows(Exception.class, () -> CommunityProtocol.index(bytes(broken.toString()),
+          "https://repo.test/index.json", "one", "one"));
+    }
+  }
+
   @Test public void sameArtifactIdInDifferentSourcesNeverSharesPin() throws Exception {
     String sha = CommunityProtocol.sha256(bytes("payload"));
     assertNotEquals(CommunityProtocol.key("source-a", "translation-pack", "same-id", "1", sha),

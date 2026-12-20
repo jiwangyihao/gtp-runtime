@@ -10,6 +10,7 @@ import android.util.AtomicFile;
 import com.hello.sandbox.SandBoxCore;
 import com.hello.sandbox.core.env.BEnvironment;
 import com.hello.sandbox.core.system.BProcessManagerService;
+import com.hello.sandbox.core.system.user.BUserManagerService;
 import com.hello.sandbox.entity.pm.InstallOption;
 import com.hello.sandbox.utils.FileUtils;
 import com.hello.sandbox.utils.Slog;
@@ -310,7 +311,8 @@ import java.util.TreeSet;
   private void refreshQueryView(String packageName, BPackageSettings loaded) {
     try (InstallationQueryPublisher query = InstallationQueryPublisher.existing(
         new File(SandBoxCore.getContext().getApplicationInfo().dataDir), packageName)) {
-      query.publish(loaded::getInstallation);
+      // An interrupted user deletion can leave a raw package row after the user is gone.
+      query.publishIf(BUserManagerService.get()::exists, loaded::getInstallation);
     } catch (RuntimeException queryFailure) {
       Slog.w(TAG, "package remains loaded; query refresh unavailable: " + packageName + ": " + queryFailure);
     }
@@ -333,7 +335,9 @@ import java.util.TreeSet;
           PackageInstallTransaction.recover(packageName);
         } finally {
           synchronized (mPackages) {
-            if (!isUnavailableLP(packageName)) query.publish(mPackages.get(packageName)::getInstallation);
+            if (!isUnavailableLP(packageName)) {
+              query.publishIf(BUserManagerService.get()::exists, mPackages.get(packageName)::getInstallation);
+            }
           }
         }
       }

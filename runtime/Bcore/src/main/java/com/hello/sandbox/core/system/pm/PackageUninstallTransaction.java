@@ -269,9 +269,11 @@ final class PackageUninstallTransaction {
           directory.force(true);
         }
         if (!removeApp) ps.pendingUninstall = null;
-        for (int user : generations.keySet()) query.publish(user, null);
+        for (int user : generations.keySet()) query.publishRemoval(user);
       } catch (IOException | SecurityException failure) {
-        if (prepare && ps.pendingUninstall == null) query.publish(ps::getInstallation);
+        if (prepare && ps.pendingUninstall == null) {
+          query.publishIf(BUserManagerService.get()::exists, ps::getInstallation);
+        }
         throw new PendingFailure(name, failure);
       }
     }

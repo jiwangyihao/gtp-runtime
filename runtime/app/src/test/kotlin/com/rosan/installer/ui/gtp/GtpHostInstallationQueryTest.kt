@@ -39,6 +39,10 @@ class GtpHostInstallationQueryTest {
     private val pkg = "sample.kotlin.query"
     private val signatures = listOf("e".repeat(64))
     private fun row(user: Int): Path = InstallationQueryStore.root(temporary.root).resolve("$user/$pkg.json")
+    private fun leasePath(bytes: ByteArray): Path {
+        val generation = JSONObject(String(bytes, 65, bytes.size - 65, Charsets.UTF_8)).getString("generation")
+        return row(0).resolveSibling("$pkg.json.$generation.lease")
+    }
     private fun install(user: Int, version: Long) {
         InstallationQueryStore.begin(temporary.root, user, pkg).use {
             it.commit(InstallationQueryStore.Facts(version, "v$version", user * 100000 + 10001, true, signatures))
@@ -85,12 +89,20 @@ class GtpHostInstallationQueryTest {
         InstallationQueryStore.begin(temporary.root, 0, pkg).use {
             assertState(model, "0", "busy")
             it.commit(InstallationQueryStore.Facts(21, "v21", 10001, true, signatures))
+            assertFalse(assertState(model, "0", "busy").has("record"))
         }
         val installed = assertState(model, "0", "installed")
         assertEquals(21, installed.getJSONObject("record").getInt("versionCode"))
         assertState(model, "2", "rejected")
-        InstallationQueryStore.begin(temporary.root, 0, pkg).use { it.commit(null) }
+        InstallationQueryStore.begin(temporary.root, 0, pkg).use {
+            it.commit(null)
+            assertFalse(assertState(model, "0", "busy").has("record"))
+        }
         assertState(model, "0", "not_installed")
+        Files.delete(row(0))
+        val missing = assertState(model, "0", "unknown")
+        assertEquals("isolated_record_missing", missing.getString("reason"))
+        assertFalse(missing.has("record"))
         Files.write(row(0), byteArrayOf(1, 2, 3))
         assertState(model, "0", "unknown")
         assertFalse(JSONObject(model.result.value!!).has("record"))
@@ -136,7 +148,8 @@ class GtpHostInstallationQueryTest {
         val model = model(guarded)
         val base = temporary.root.absolutePath
         val allowed = setOf("$base/files", InstallationQueryStore.root(temporary.root).toString(), row(0).parent.toString(),
-            row(0).parent.resolve(InstallationQueryStore.USER_EPOCH).toString(), row(0).toString())
+            row(0).parent.resolve(InstallationQueryStore.USER_EPOCH).toString(), row(0).toString(),
+            leasePath(snapshots.getValue(row(0))).toString())
         val reads = mutableListOf<String>()
         val violations = mutableListOf<String>()
         val previous = System.getSecurityManager()
@@ -199,9 +212,7 @@ class GtpHostInstallationQueryTest {
         val child = process("write")
         try {
             assertEquals("WRITER_ACTIVE", child.inputStream.bufferedReader().readLine())
-            val encoded = Files.readAllBytes(row(0))
-            val metadata = JSONObject(String(encoded, 65, encoded.size - 65, Charsets.UTF_8))
-            val lease = row(0).resolveSibling(row(0).fileName.toString() + "." + metadata.getString("generation") + ".lease")
+            val lease = leasePath(Files.readAllBytes(row(0)))
             val files = listOf(row(0), row(0).parent.resolve(InstallationQueryStore.USER_EPOCH), lease)
             val before = files.associateWith { Files.readAllBytes(it) }
             val times = files.associateWith { Files.getLastModifiedTime(it) }
@@ -224,15 +235,23 @@ class GtpHostInstallationQueryTest {
         val model = model(ColdContext(temporary.root))
         InstallationQueryStore.begin(temporary.root, 0, pkg).use { writer ->
             repeat(4) { assertState(model, "0", "busy") }
+            val alias = Files.createSymbolicLink(temporary.root.toPath().resolve("alias"), temporary.root.toPath())
+            for (root in listOf(File(temporary.root, "."), alias.toFile())) {
+                val result = assertState(model(ColdContext(root)), "0", "busy")
+                assertEquals("transaction_in_progress", result.getString("reason"))
+                assertFalse(result.has("record"))
+            }
             val observer = process("read")
             try {
                 val output = observer.inputStream.bufferedReader().readLine()
                 assertTrue(output.startsWith("QUERY_RESULT "))
-                assertEquals("busy", JSONObject(output.removePrefix("QUERY_RESULT ")).getString("status"))
+                val remote = JSONObject(output.removePrefix("QUERY_RESULT "))
+                assertEquals("busy", remote.getString("status"))
+                assertEquals("transaction_in_progress", remote.getString("reason"))
                 assertTrue(observer.waitFor(5, java.util.concurrent.TimeUnit.SECONDS))
                 assertEquals(0, observer.exitValue())
                 writer.commit(InstallationQueryStore.Facts(33, "v33", 10001, true, signatures))
-                println("SAME_JVM_LEASE queries=4 independentJvm=busy descriptorCloseReleasedWriter=false")
+                println("SAME_JVM_LEASE original=4 aliases=2 independentJvm=busy descriptorCloseReleasedWriter=false")
             } finally { if (observer.isAlive) { observer.destroyForcibly(); observer.waitFor() } }
         }
         assertState(model, "0", "installed")
@@ -246,9 +265,7 @@ class GtpHostInstallationQueryTest {
             child.outputStream.write(1); child.outputStream.flush()
             assertTrue(child.waitFor(5, java.util.concurrent.TimeUnit.SECONDS))
         } finally { if (child.isAlive) { child.destroyForcibly(); child.waitFor() } }
-        val bytes = Files.readAllBytes(row(0))
-        val generation = JSONObject(String(bytes, 65, bytes.size - 65, Charsets.UTF_8)).getString("generation")
-        val lease = row(0).resolveSibling(row(0).fileName.toString() + "." + generation + ".lease").toString()
+        val lease = leasePath(Files.readAllBytes(row(0))).toString()
         val entered = java.util.concurrent.CountDownLatch(1)
         val resume = java.util.concurrent.CountDownLatch(1)
         val intercepted = java.util.concurrent.atomic.AtomicBoolean()

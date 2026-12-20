@@ -1,5 +1,6 @@
 package com.hello.sandbox.core.system.user;
 
+import android.os.BadParcelableException;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -31,6 +32,10 @@ public class BUserInfo implements Parcelable {
     int tmpStatus = in.readInt();
     this.status = tmpStatus == -1 ? null : BUserStatus.values()[tmpStatus];
     this.name = in.readString();
+    // Parcel.readLong() can return zero at EOF. Only an explicit zero is migratable.
+    if (in.dataAvail() < Long.BYTES) {
+      throw new BadParcelableException("Missing virtual user generation");
+    }
     this.createTime = in.readLong();
   }
 

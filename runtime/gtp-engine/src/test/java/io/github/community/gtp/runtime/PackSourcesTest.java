@@ -329,6 +329,57 @@ public class PackSourcesTest {
     assertTrue(requests.stream().allMatch(RELEASE::equals));
   }
 
+  @Test public void sameKeyBadUrlKeepsLastGoodDownloadAcrossReopenAndRecovery() throws Exception {
+    pack("1");
+    JSONObject good = refresh("");
+    String key = good.getString("key");
+    JSONObject previous = state.access(t -> t.state);
+    // The URL is not part of the key. A key-only check misses a broken download.
+    for (String port : Arrays.asList(":65536", ":0", ":")) {
+      requests.clear();
+      artifact.getJSONObject("artifact").put("url", "https://packs.example" + port + "/pack.zip");
+      assertThrows(IllegalStateException.class, () -> refresh(""));
+      assertEquals(Collections.singletonList(RELEASE), requests);
+      state = new PackStoreState(directory);
+      sources = new PackSources(state, files);
+      JSONObject retained = state.access(t -> t.state);
+      JSONObject source = GtpPackStore.source(retained, OFFICIAL);
+      assertFalse(source.getString("lastError").isEmpty());
+      source.put("lastError", "");
+      assertTrue(previous.similar(retained));
+    }
+    requests.clear();
+    assertEquals(key, install(key, "", null));
+    assertEquals(Collections.singletonList(good.getString("url")), requests);
+    JSONObject pin = new PackStoreState(directory).access(t -> t.state.getJSONArray("installed").getJSONObject(0));
+    assertEquals("1", StoredTranslationPacks.open(new File(directory, "packs"), pin).manifest().getString("version"));
+
+    pack("2");
+    artifact.getJSONObject("artifact").put("url", "https://packs.example:65535/new.zip").remove("byteLength");
+    JSONObject updated = refresh("");
+    assertNotEquals(key, updated.getString("key"));
+    JSONObject recovered = state.access(t -> t.state);
+    JSONObject current = GtpPackStore.source(recovered, OFFICIAL);
+    assertEquals("", current.getString("lastError"));
+    assertNotEquals(GtpPackStore.source(previous, OFFICIAL).getString("cacheRevision"), current.getString("cacheRevision"));
+    assertTrue(pin.similar(recovered.getJSONArray("installed").getJSONObject(0)));
+    assertEquals(updated.getString("key"), install(updated.getString("key"), "", null));
+  }
+
+  @Test public void invalidTrailingModuleLengthRejectsTheEntireRefresh() throws Exception {
+    pack("1");
+    JSONObject good = refresh("");
+    JSONObject candidate = CommunityProtocol.json(index).put("name", "Broken");
+    JSONObject module = new JSONObject(artifact.toString()).put("type", "module");
+    module.getJSONObject("artifact").put("byteLength", 0);
+    candidate.getJSONArray("artifacts").put(module);
+    index = bytes(candidate.toString());
+    assertThrows(IllegalStateException.class, () -> sources.refresh(OFFICIAL, ""));
+    JSONObject retained = state.access(t -> GtpPackStore.source(t.state, OFFICIAL));
+    assertEquals("Example", retained.getString("name"));
+    assertTrue(new JSONArray().put(good).similar(retained.getJSONArray("cache")));
+  }
+
   @Test public void mirrorUsesOriginalBaseAndVerificationPreservesLocalIdentityAndBothSelections() throws Exception {
     pack("1");
     File input = temporary.newFile();

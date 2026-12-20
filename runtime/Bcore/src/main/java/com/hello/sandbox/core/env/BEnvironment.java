@@ -110,9 +110,12 @@ public class BEnvironment {
     return new File(sVirtualRoot, String.format(Locale.CHINA, "data/user/%d", userId));
   }
 
+  public static File getDeUserDir(int userId) {
+    return new File(sVirtualRoot, String.format(Locale.CHINA, "data/user_de/%d", userId));
+  }
+
   public static File getDeDataDir(String packageName, int userId) {
-    return new File(
-        sVirtualRoot, String.format(Locale.CHINA, "data/user_de/%d/%s", userId, packageName));
+    return new File(getDeUserDir(userId), packageName);
   }
 
   public static File getExternalDataDir(String packageName, int userId) {

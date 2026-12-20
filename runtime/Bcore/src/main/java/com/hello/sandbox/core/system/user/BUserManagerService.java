@@ -2,6 +2,7 @@ package com.hello.sandbox.core.system.user;
 
 import android.os.Parcel;
 import android.os.RemoteException;
+import android.util.Log;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -42,6 +43,33 @@ public class BUserManagerService extends IBUserManagerService.Stub implements IS
   public void systemReady() {
     synchronized (BPackageManagerService.get().getInstallLock()) {
       scanUserL();
+    }
+  }
+
+  /** Java-only boot step. The PM must finish loading the package registry before cleanup. */
+  public void retryPendingDeletions() {
+    if (!Thread.holdsLock(BPackageManagerService.get().getInstallLock())) {
+      throw new IllegalStateException("User recovery requires the install lock");
+    }
+    final Map<Integer, Long> pending;
+    synchronized (mUserLock) {
+      requireReadyLocked();
+      if (mPendingDeletions.isEmpty()) return;
+      // Commits replace the map, so callbacks and completed deletions cannot change this snapshot.
+      pending = mPendingDeletions;
+    }
+    for (Map.Entry<Integer, Long> receipt : pending.entrySet()) {
+      try {
+        deleteUser(receipt.getKey(), receipt.getValue());
+      } catch (RemoteException | RuntimeException failure) {
+        // A failed cleanup is local to this receipt. An unconfirmed table replacement is not.
+        synchronized (mUserLock) {
+          if (mTableState != TableState.READY) {
+            throw new IllegalStateException("Cannot confirm user table during recovery", failure);
+          }
+        }
+        Log.w("BUserManagerService", "User deletion deferred: " + receipt.getKey(), failure);
+      }
     }
   }
 
@@ -92,6 +120,7 @@ public class BUserManagerService extends IBUserManagerService.Stub implements IS
       // Only this mutating transaction can migrate a legacy zero generation. Cold reads never do.
       if (existing == null && (packages.hasUserPackages(userId)
           || hasUserData(BEnvironment.getUserDir(userId))
+          || !Files.notExists(BEnvironment.getDeUserDir(userId).toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)
           || hasUserData(BEnvironment.getExternalUserDir(userId)))) {
         throw new IllegalStateException("Unowned virtual user residue: " + userId);
       }
@@ -169,6 +198,7 @@ public class BUserManagerService extends IBUserManagerService.Stub implements IS
         // this ID underneath this cleanup. No user lock crosses PM or directory cleanup.
         packages.cleanupDeletedUser(userId, expectedCreateTime);
         deleteUserDir(BEnvironment.getUserDir(userId));
+        deleteUserDir(BEnvironment.getDeUserDir(userId));
         deleteUserDir(BEnvironment.getExternalUserDir(userId));
         synchronized (mUserLock) {
           HashMap<Integer, Long> completed = new HashMap<>(mPendingDeletions);
@@ -223,7 +253,7 @@ public class BUserManagerService extends IBUserManagerService.Stub implements IS
 
   private static void deleteUserDir(File directory) {
     FileUtils.deleteDir(directory);
-    if (directory.exists()) {
+    if (!Files.notExists(directory.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
       throw new IllegalStateException("Cannot remove virtual user directory: " + directory);
     }
   }
@@ -284,16 +314,14 @@ public class BUserManagerService extends IBUserManagerService.Stub implements IS
 
   private static HashMap<Integer, BUserInfo> readUsers(Parcel parcel) throws IOException {
     if (parcel.dataAvail() < 4) throw new IOException("Missing virtual user list");
-    int position = parcel.dataPosition();
     int count = parcel.readInt();
     if (count < 0 || count > parcel.dataAvail() / 24) {
       throw new IOException("Invalid virtual user count");
     }
-    parcel.setDataPosition(position);
-    ArrayList<BUserInfo> users = parcel.createTypedArrayList(BUserInfo.CREATOR);
     HashMap<Integer, BUserInfo> loaded = new HashMap<>();
-    for (BUserInfo user : users) {
-      if (user == null || loaded.put(user.id, user) != null) {
+    for (int i = 0; i < count; i++) {
+      BUserInfo user = parcel.readTypedObject(BUserInfo.CREATOR);
+      if (user == null || user.createTime < 0 || loaded.put(user.id, user) != null) {
         throw new IOException("Invalid or duplicate virtual user");
       }
     }
@@ -394,6 +422,10 @@ public class BUserManagerService extends IBUserManagerService.Stub implements IS
           table = primary; // Checked modern replacement, not an unfinished legacy AtomicFile write.
         } else if (backup.exists()) {
           table = readTable(backup); // Validate before touching the primary, including legacy recovery.
+          // An empty backup cannot establish that the damaged primary had no users or receipts.
+          if (primaryFailure != null && table.users.isEmpty() && table.deletions.isEmpty()) {
+            throw primaryFailure;
+          }
           restore = true;
         } else if (primaryFailure != null) {
           throw primaryFailure;

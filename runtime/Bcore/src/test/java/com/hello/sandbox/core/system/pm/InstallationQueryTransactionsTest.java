@@ -748,12 +748,12 @@ public class InstallationQueryTransactionsTest {
     assertFalse(pm.hasUserPackages(0));
     assertTrue(pm.hasUserPackages(1));
   }
-  @Test public void silentLegacyFinishFailureCannotPublishAnUnpersistedHookFlag() throws Exception {
+  @Test public void hookRenameFailureCannotPublishAnUnpersistedFlag() throws Exception {
     BPackageSettings settings = source(FIXTURE, 5, 0); publish(settings, 0);
     byte[] before = Files.readAllBytes(BEnvironment.getPackageConf(FIXTURE).toPath());
     try (RenameFault fault = new RenameFault(BEnvironment.getPackageConf(FIXTURE).toPath())) {
       assertThrows(IllegalStateException.class, () -> pm.setOfficialHookEnabled(FIXTURE, 0, false));
-      assertTrue("the actual finish/rename boundary must be exercised", fault.swapped);
+      assertTrue("the actual rename boundary must be exercised", fault.swapped);
     }
     assertArrayEquals(before, Files.readAllBytes(BEnvironment.getPackageConf(FIXTURE).toPath()));
     assertTrue(pm.getPackageInstallation(FIXTURE, 0).officialHookEnabled);
@@ -778,26 +778,27 @@ public class InstallationQueryTransactionsTest {
     assertFalse(persisted(FIXTURE).userState.containsKey(0));
   }
 
+  @Test public void postReplacementHookSyncFailureDoesNotReportRollbackOrPublishSuccess() throws Exception {
+    BPackageSettings settings = source(FIXTURE, 5, 0, 1);
+    publish(settings, 0);
+    for (boolean enabled : new boolean[] {false, true}) {
+      assertDirectorySyncFailure(row -> row.getInstallation(0).officialHookEnabled == enabled,
+          () -> pm.setOfficialHookEnabled(FIXTURE, 0, enabled));
+      assertEquals(enabled, persisted(FIXTURE).getInstallation(0).officialHookEnabled);
+      assertEquals(enabled, pm.getPackageInstallation(FIXTURE, 0).officialHookEnabled);
+      assertEquals("unknown", query(FIXTURE, 0).getString("status"));
+      assertTrue(pm.getPackageInstallation(FIXTURE, 1).officialHookEnabled);
+      assertTrue(query(FIXTURE, 1).getJSONObject("record").getBoolean("officialHookEnabled"));
+      pm.getSettings().scanPackage(FIXTURE);
+      assertEquals(enabled, query(FIXTURE, 0).getJSONObject("record").getBoolean("officialHookEnabled"));
+    }
+  }
+
   @Test public void postReplacementDurabilityFailureKeepsNewRawStateAndRetainsPendingCredential() throws Exception {
     BPackageSettings settings = source(FIXTURE, 5, 0, 1); publish(settings, 0);
     long generation = BUserManagerService.get().getUserInfo(0).createTime;
-    String parent = BEnvironment.getPackageConf(FIXTURE).getParent();
-    boolean[] injected = {false};
-    SecurityManager previous = System.getSecurityManager();
-    System.setSecurityManager(new SecurityManager() {
-      @Override public void checkPermission(Permission p) {}
-      @Override public void checkRead(String file) {
-        if (parent.equals(file) && !injected[0]) {
-          boolean replacementReachedPath;
-          try { replacementReachedPath = !persisted(FIXTURE).userState.containsKey(0); }
-          catch (Exception e) { throw new AssertionError(e); }
-          if (replacementReachedPath) { injected[0] = true; throw new SecurityException("fixture directory durability unconfirmed"); }
-        }
-      }
-    });
-    try { assertThrows(IllegalStateException.class, () -> BUserManagerService.get().deleteUser(0, generation)); }
-    finally { System.setSecurityManager(previous); }
-    assertTrue(injected[0]);
+    assertDirectorySyncFailure(row -> !row.userState.containsKey(0),
+        () -> BUserManagerService.get().deleteUser(0, generation));
     assertFalse(persisted(FIXTURE).userState.containsKey(0));
     assertFalse(pm.hasUserPackages(0));
     assertEquals(generation, BUserManagerService.get().getPendingUserDeletion(0).createTime);
@@ -807,7 +808,29 @@ public class InstallationQueryTransactionsTest {
     assertTrue(persisted(FIXTURE).userState.containsKey(1));
   }
 
-  /** Makes the real OS rename fail against a non-empty directory; it does not replace AtomicFile. */
+  @SuppressWarnings("removal")
+  private void assertDirectorySyncFailure(Predicate<BPackageSettings> replaced,
+      org.junit.function.ThrowingRunnable action) {
+    String parent = BEnvironment.getPackageConf(FIXTURE).getParent();
+    boolean[] injected = {false};
+    SecurityManager previous = System.getSecurityManager();
+    System.setSecurityManager(new SecurityManager() {
+      @Override public void checkPermission(Permission p) {}
+      @Override public void checkRead(String file) {
+        if (parent.equals(file) && !injected[0]) {
+          boolean replacementReachedPath;
+          try { replacementReachedPath = replaced.test(persisted(FIXTURE)); }
+          catch (Exception e) { throw new AssertionError(e); }
+          if (replacementReachedPath) { injected[0] = true; throw new SecurityException("fixture directory durability unconfirmed"); }
+        }
+      }
+    });
+    try { assertThrows(IllegalStateException.class, action); }
+    finally { System.setSecurityManager(previous); }
+    assertTrue(injected[0]);
+  }
+
+  /** Makes the real OS rename fail against a non-empty directory. */
   @SuppressWarnings("removal") private static final class RenameFault implements AutoCloseable {
     private final SecurityManager previous = System.getSecurityManager();
     private final Path target, saved;

@@ -19,6 +19,7 @@ import com.hello.sandbox.entity.pm.PackageInstallRequest;
 import com.hello.sandbox.entity.pm.PackageInstallation;
 import io.github.community.gtp.runtime.InstallationQueryStore;
 import java.io.File;
+import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -281,6 +282,72 @@ public class SharedInstallQueryTransactionTest {
     System.out.println("FRESH staged crash ignored; failed registration did not allocate UID/user; retry user=41");
   }
 
+  @Test public void unconfirmedFirstInstallStaysUnknownUntilParentSync() throws Exception {
+    checkUnconfirmedInstall(false);
+  }
+
+  @Test public void unconfirmedUpgradeAndNewUserStayUnknownUntilSelectorSync() throws Exception {
+    checkUnconfirmedInstall(true);
+  }
+
+  @SuppressWarnings("removal")
+  private void checkUnconfirmedInstall(boolean upgrade) throws Exception {
+    if (upgrade) install(request(0, false));
+    callbacks.clear();
+    Path old = upgrade ? conf() : null;
+    int user = upgrade ? 1 : 0;
+    String target = (upgrade ? root.resolve(".active") : root).toString();
+    String directory = (upgrade ? root : root.getParent()).toString();
+    Thread writer = Thread.currentThread();
+    class PublishFault extends SecurityManager {
+      boolean switched, syncDenied, rollbackDenied;
+      @Override public void checkPermission(Permission permission) {}
+      @Override public void checkWrite(String path) {
+        if (Thread.currentThread() != writer || !target.equals(path)) return;
+        if (syncDenied) {
+          rollbackDenied = true;
+          throw new SecurityException("rollback rename denied");
+        }
+        switched = true;
+      }
+      @Override public void checkRead(String path) {
+        if (Thread.currentThread() != writer || !switched || !directory.equals(path)) return;
+        // Deny opening the directory for sync, not listing it or reading the selected files.
+        for (Class<?> frame : getClassContext()) if (frame == FileChannel.class) {
+          syncDenied = true;
+          throw new SecurityException("directory sync denied");
+        }
+      }
+    }
+    SecurityManager previous = System.getSecurityManager();
+    PublishFault fault = new PublishFault();
+    System.setSecurityManager(fault);
+    try {
+      assertFalse(pm.installPackage(request(user, upgrade)).success);
+      assertTrue(fault.rollbackDenied);
+      assertEquals("unknown", query(user).getString("status"));
+      pm.getSettings().scanPackage(PKG);
+      assertEquals("unknown", query(user).getString("status"));
+      if (upgrade) {
+        assertEquals(17, pm.getPackageInstallation(PKG, 0).versionCode);
+        assertNull(pm.getPackageInstallation(PKG, user));
+        assertEquals("unknown", query(0).getString("status"));
+      }
+      restart();
+      assertThrows(IllegalStateException.class, () -> pm.getPackageInstallation(PKG, user));
+      for (int id = 0; id <= user; id++) assertEquals("unknown", query(id).getString("status"));
+      if (upgrade) assertTrue(Files.isRegularFile(old));
+    } finally { System.setSecurityManager(previous); }
+
+    pm.getSettings().scanPackage(PKG);
+    for (int id = 0; id <= user; id++) {
+      assertEquals(upgrade ? 18 : 17, pm.getPackageInstallation(PKG, id).versionCode);
+      assertEquals(upgrade ? 18 : 17, query(id).getJSONObject("record").getInt("versionCode"));
+    }
+    if (upgrade) assertFalse(Files.exists(old));
+    assertTrue(callbacks.isEmpty());
+  }
+
   @Test public void restartOnEitherSideOfSelectorUsesOnlyTheCommittedGeneration() throws Exception {
     pair();
     Path initial = conf().getParent();
@@ -322,7 +389,7 @@ public class SharedInstallQueryTransactionTest {
     Files.delete(root.resolve(".active"));
     flat.pkg.baseCodePath = root.resolve("base.apk").toString();
     flat.refreshCodePaths();
-    assertTrue(flat.saveConfirmed());
+    assertTrue(flat.save());
     restart();
     assertEquals(root.resolve("package.conf"), conf());
     callbacks.clear();

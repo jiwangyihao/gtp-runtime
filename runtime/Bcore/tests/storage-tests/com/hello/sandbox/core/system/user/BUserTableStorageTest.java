@@ -306,6 +306,48 @@ public class BUserTableStorageTest {
     users.deleteUser(41, generation);
   }
 
+  @Test public void corruptRecordsCannotBeReplacedByAnEmptyBackup() throws Exception {
+    BUserInfo user = new BUserInfo();
+    user.id = 41;
+    user.status = BUserStatus.ENABLE;
+    Path backup = new File(file + ".bak").toPath();
+    Parcel parcel = Parcel.obtain();
+    byte[] corrupt, empty;
+    try {
+      parcel.writeTypedList(Collections.<BUserInfo>emptyList());
+      empty = parcel.marshall();
+      parcel.setDataPosition(0);
+      parcel.writeTypedList(Arrays.asList(user, user));
+      corrupt = parcel.marshall();
+    } finally { parcel.recycle(); }
+    Files.write(file.toPath(), corrupt);
+    assertThrows(IllegalStateException.class, users::systemReady);
+    assertArrayEquals(corrupt, Files.readAllBytes(file.toPath()));
+    Files.write(backup, empty);
+    assertThrows(IllegalStateException.class, users::systemReady);
+    assertThrows(IllegalStateException.class, users::getUsers);
+    assertThrows(IllegalStateException.class, () -> users.createUser(43));
+    assertArrayEquals(corrupt, Files.readAllBytes(file.toPath()));
+    assertArrayEquals(empty, Files.readAllBytes(backup));
+    Files.delete(file.toPath());
+    users.systemReady();
+    assertTrue(users.getAllUsers().isEmpty());
+    assertArrayEquals(empty, Files.readAllBytes(file.toPath()));
+  }
+
+  @Test public void backupWithOnlyADeletionReceiptStillRecoversACorruptPrimary() throws Exception {
+    long generation = seed();
+    backend.onCleanup = () -> { throw new IllegalStateException("stop"); };
+    assertThrows(IllegalStateException.class, () -> users.deleteUser(41, generation));
+    byte[] committed = Files.readAllBytes(file.toPath());
+    Files.move(file.toPath(), new File(file + ".bak").toPath());
+    Files.write(file.toPath(), new byte[] {1, 2, 3});
+    users.systemReady();
+    assertTrue(users.matchesPendingUserDeletion(41, generation));
+    assertThrows(IllegalStateException.class, () -> users.createUser(41));
+    assertArrayEquals(committed, Files.readAllBytes(file.toPath()));
+  }
+
   @Test public void legacyAtomicFileBackupIsValidatedBeforeLegitimateRecovery() throws Exception {
     BUserInfo legacy = new BUserInfo();
     legacy.id = 41; legacy.status = BUserStatus.ENABLE; legacy.name = "backup";
@@ -430,6 +472,70 @@ public class BUserTableStorageTest {
     assertEquals(legacy.createTime, restored.createTime);
     assertEquals(BUserStatus.DISABLE, restored.status);
     assertTrue(users.getUserInfo(43).createTime > legacy.createTime);
+  }
+
+  @Test public void migratingOneLegacyUserPreservesEveryOtherIdentityById() throws Exception {
+    BUserInfo active = legacyUser(42, "既存の空間", BUserStatus.ENABLE, 4294967311L);
+    BUserInfo target = legacyUser(5, "保留名称 𠮷", BUserStatus.DISABLE, 0);
+    BUserInfo pending = legacyUser(0, null, null, 0);
+    BUserInfo peer = legacyUser(17, "", BUserStatus.DISABLE, active.createTime);
+    Parcel parcel = Parcel.obtain();
+    try {
+      parcel.writeTypedList(Arrays.asList(active, target, pending, peer));
+      FileUtils.writeParcelToFile(parcel, file);
+    } finally { parcel.recycle(); }
+    byte[] original = Files.readAllBytes(file.toPath());
+    users.systemReady();
+    assertIdentities(active, target, pending, peer);
+    assertArrayEquals(original, Files.readAllBytes(file.toPath()));
+    long generation = users.createUser(target.id).createTime;
+    assertTrue(generation > active.createTime);
+    target.createTime = generation;
+    assertIdentities(active, target, pending, peer);
+    users.systemReady();
+    assertIdentities(active, target, pending, peer);
+    assertEquals(generation, users.createUser(target.id).createTime);
+  }
+
+  private static BUserInfo legacyUser(int id, String name, BUserStatus status, long generation) {
+    BUserInfo user = new BUserInfo();
+    user.id = id;
+    user.name = name;
+    user.status = status;
+    user.createTime = generation;
+    return user;
+  }
+
+  private void assertIdentities(BUserInfo... expected) {
+    assertEquals(expected.length, users.getAllUsers().size());
+    for (BUserInfo original : expected) {
+      BUserInfo actual = users.getUserInfo(original.id);
+      assertNotNull(actual);
+      assertEquals(original.id, actual.id);
+      assertEquals(original.name, actual.name);
+      assertEquals(original.status, actual.status);
+      assertEquals(original.createTime, actual.createTime);
+    }
+  }
+
+  @Test public void missingOrNegativeLegacyGenerationCannotBecomeANewIdentity() throws Exception {
+    BUserInfo first = legacyUser(41, "原有空间", BUserStatus.ENABLE, 1234);
+    // The name alone makes this entry longer than the minimum even without its final long.
+    BUserInfo last = legacyUser(3, "末条记录不能静默重建", BUserStatus.DISABLE, 5678);
+    for (int cut : new int[] {Long.BYTES, 0}) {
+      Parcel parcel = Parcel.obtain(), input = Parcel.obtain();
+      try {
+        if (cut == 0) last.createTime = -7;
+        parcel.writeTypedList(Arrays.asList(first, last));
+        input.appendFrom(parcel, 0, parcel.dataSize() - cut);
+        FileUtils.writeParcelToFile(input, file);
+      } finally { input.recycle(); parcel.recycle(); }
+      byte[] original = Files.readAllBytes(file.toPath());
+      assertThrows(IllegalStateException.class, users::systemReady);
+      assertThrows(IllegalStateException.class, users::getAllUsers);
+      assertThrows(IllegalStateException.class, () -> users.createUser(last.id));
+      assertArrayEquals(original, Files.readAllBytes(file.toPath()));
+    }
   }
 
   @Test public void directoryCleanupErrorsKeepAuthorityUntilBothOwnedDirectoriesAreGone() throws Exception {

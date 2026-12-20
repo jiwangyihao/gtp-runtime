@@ -15,9 +15,11 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
@@ -31,7 +33,7 @@ public final class InstallationQueryStore {
   public static final int MAX_USER_ID = 21473;
   private static final int MAX_BYTES = 65536;
   public static final String USER_EPOCH = ".user-epoch";
-  private static final ConcurrentHashMap<Path, FileLock> OWNED = new ConcurrentHashMap<>();
+  private static final Set<Mutation> OWNED = ConcurrentHashMap.newKeySet();
   private static final ReentrantLock PROBES = new ReentrantLock();
   private InstallationQueryStore() {}
 
@@ -73,15 +75,22 @@ public final class InstallationQueryStore {
       if (encoded.length < 67 || encoded[64] != '\n' || !digest(encoded, 65, encoded.length - 65).equals(
           new String(encoded, 0, 64, StandardCharsets.US_ASCII))) throw new IOException("record checksum mismatch");
       JSONObject row = new JSONObject(new String(encoded, 65, encoded.length - 65, StandardCharsets.UTF_8));
-      if (row.getInt("schemaVersion") != 2 || row.getInt("userId") != userId
-          || !packageName.equals(row.getString("packageName"))) throw new IOException("unsupported or wrong scope");
-      if (!UUID.fromString(row.getString("generation")).toString().equals(row.getString("generation"))) {
+      if (integer(row, "schemaVersion") != 2 || integer(row, "userId") != userId
+          || !packageName.equals(row.get("packageName"))) throw new IOException("unsupported or wrong scope");
+      String generation = row.getString("generation");
+      if (!UUID.fromString(generation).toString().equals(generation)) {
         throw new IOException("invalid generation");
       }
       if (!epoch.equals(row.getString("userEpoch"))) return result("unknown", "user_generation_changed", userId, packageName, null);
-      boolean committed = row.getBoolean("committed");
-      boolean active = !committed && row.getBoolean("active") && writerAlive(path, row.getString("generation"));
-      if (committed && row.getBoolean("installed")) validateFacts(row, userId);
+      boolean committed = flag(row, "committed");
+      boolean active = flag(row, "active");
+      if (committed && active) throw new IOException("committed writer still active");
+      boolean installed = committed && flag(row, "installed");
+      if (installed) validateFacts(row, userId);
+      // A v2 removal is exactly the seven envelope fields plus installed=false, never install data.
+      else if (committed && row.length() != 8) throw new IOException("invalid removal record");
+      // The committed row becomes visible before close releases the writer lease.
+      boolean liveWriter = writerAlive(path, generation);
       // A reader holds no lock. Reopen the current pathname to detect replacement of its old FD.
       byte[] currentHeader = readHeader(path);
       boolean sameHeader = true;
@@ -89,9 +98,9 @@ public final class InstallationQueryStore {
       if (!sameHeader || !epoch.equals(readEpoch(path.getParent()))) {
         return result("busy", "record_changed", userId, packageName, null);
       }
-      if (!committed) return result(active ? "busy" : "unknown", active ? "transaction_in_progress" : "interrupted_transaction",
-          userId, packageName, null);
-      return result(row.getBoolean("installed") ? "installed" : "not_installed", "committed_record", userId, packageName, row);
+      if (liveWriter) return result("busy", "transaction_in_progress", userId, packageName, null);
+      if (!committed) return result("unknown", "interrupted_transaction", userId, packageName, null);
+      return result(installed ? "installed" : "not_installed", "committed_record", userId, packageName, row);
     } catch (NoSuchFileException e) {
       return result("unknown", "isolated_record_missing", userId, packageName, null);
     } catch (IOException | JSONException | IllegalArgumentException | SecurityException e) {
@@ -103,21 +112,35 @@ public final class InstallationQueryStore {
     return record.resolveSibling(record.getFileName() + "." + generation + ".lease");
   }
 
+  private static Object leaseKey(Path path) throws IOException {
+    BasicFileAttributes attributes = Files.readAttributes(path, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+    if (attributes.isSymbolicLink()) throw new IOException("symbolic writer lease");
+    return attributes.fileKey(); // Optional: some providers only expose identity via isSameFile.
+  }
+
   private static boolean writerAlive(Path record, String generation) throws IOException {
     Path path = leasePath(record, generation);
-    // Closing another descriptor can release this process's fcntl locks. Never open our own lease.
-    FileLock own = OWNED.get(path);
-    if (own != null && own.isValid()) return true;
-    // Overlapping read probes are not evidence of a live writer, and never wait on one another.
-    if (!PROBES.tryLock()) throw new IOException("writer lease probe indeterminate");
+    if (Files.notExists(path, LinkOption.NOFOLLOW_LINKS)) return false;
+    // Even closing a second descriptor after a failed tryLock drops our process's fcntl
+    // lock. Check the inode, not the spelling or generation (including during reclamation).
+    boolean probing = PROBES.tryLock();
     try {
-      own = OWNED.get(path);
-      if (own != null && own.isValid()) return true;
+      if (!OWNED.isEmpty()) {
+        Object key = leaseKey(path);
+        for (Mutation writer : OWNED) {
+          if (!writer.ownership.isValid()) continue;
+          if (key != null && writer.leaseKey != null ? key.equals(writer.leaseKey)
+              : Files.isSameFile(path, writer.leasePath)) return true;
+        }
+      }
+      // A local owner can answer even while another reader is probing an unrelated lease.
+      if (!probing) throw new IOException("writer lease probe indeterminate");
       try (FileChannel lease = FileChannel.open(path, StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS)) {
         try (FileLock probe = lease.tryLock(0, Long.MAX_VALUE, true)) { return probe == null; }
         catch (OverlappingFileLockException indeterminate) { throw new IOException("writer lease probe overlaps", indeterminate); }
-      } catch (NoSuchFileException interrupted) { return false; }
-    } finally { PROBES.unlock(); }
+      }
+    } catch (NoSuchFileException interrupted) { return false; }
+    finally { if (probing) PROBES.unlock(); }
   }
 
   private static String previousGeneration(Path path, int userId, String packageName) {
@@ -173,11 +196,24 @@ public final class InstallationQueryStore {
     } catch (IllegalArgumentException e) { throw new IOException("invalid user epoch", e); }
   }
 
+  // JSONObject's typed accessors coerce strings and truncate numbers, even for identity fields.
+  private static long integer(JSONObject row, String key) throws JSONException, IOException {
+    Object value = row.get(key);
+    if (!(value instanceof Integer || value instanceof Long)) throw new IOException("invalid integer: " + key);
+    return ((Number) value).longValue();
+  }
+
+  private static boolean flag(JSONObject row, String key) throws JSONException, IOException {
+    Object value = row.get(key);
+    if (!(value instanceof Boolean)) throw new IOException("invalid flag: " + key);
+    return (Boolean) value;
+  }
+
   private static void validateFacts(JSONObject row, int userId) throws JSONException, IOException {
-    if (row.getLong("versionCode") < 0 || row.getInt("virtualUid") < 0
-        || row.getInt("virtualUid") / 100000 != userId) throw new IOException("invalid installation facts");
-    row.getString("versionName");
-    row.getBoolean("officialHookEnabled");
+    long uid = integer(row, "virtualUid");
+    if (integer(row, "versionCode") < 0 || uid < 0 || uid > Integer.MAX_VALUE || uid / 100000 != userId
+        || !(row.get("versionName") instanceof String)) throw new IOException("invalid installation facts");
+    flag(row, "officialHookEnabled");
     JSONArray signatures = row.getJSONArray("signatureSha256");
     if (signatures.length() == 0 || signatures.length() > 32) throw new IOException("missing signing identity");
     for (int i = 0; i < signatures.length(); i++) {
@@ -217,6 +253,7 @@ public final class InstallationQueryStore {
       replace(path.getParent().resolve(USER_EPOCH), epoch.getBytes(StandardCharsets.US_ASCII));
     }
     Mutation mutation = new Mutation(path, userId, packageName, epoch);
+    OWNED.add(mutation);
     try {
       mutation.write(mutation.envelope(false, true));
       reclaimLeases(path, mutation.generation);
@@ -276,6 +313,7 @@ public final class InstallationQueryStore {
     private final String generation = UUID.randomUUID().toString();
     private boolean committed;
     private final Path leasePath;
+    private final Object leaseKey;
     private final FileChannel lease;
     private final FileLock ownership;
     private Mutation(Path path, int userId, String packageName, String epoch) throws IOException {
@@ -284,9 +322,9 @@ public final class InstallationQueryStore {
       this.lease = FileChannel.open(leasePath, StandardOpenOption.CREATE_NEW, StandardOpenOption.READ,
           StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS);
       try {
+        this.leaseKey = leaseKey(leasePath);
         this.ownership = lease.tryLock();
         if (ownership == null) throw new IOException("cannot own newly created writer lease");
-        OWNED.put(this.leasePath, this.ownership);
       } catch (IOException | RuntimeException failedLease) {
         lease.close();
         Files.deleteIfExists(leasePath);
@@ -329,7 +367,7 @@ public final class InstallationQueryStore {
       finally {
         try { lease.close(); }
         finally {
-          OWNED.remove(leasePath, ownership);
+          OWNED.remove(this);
           Files.deleteIfExists(leasePath);
         }
       }

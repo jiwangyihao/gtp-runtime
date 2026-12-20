@@ -132,6 +132,58 @@ public class PackageUninstallQueryTest {
     assertTrue(pm.getInstalledPackagesAsUser(0).isEmpty());
   }
 
+  @Test public void deOnlyResidueBlocksCreationAndImplicitInstall() throws Exception {
+    users.deleteUser(0, users.getUserInfo(0).createTime);
+    Path root = BEnvironment.getDeDataDir(NAME, 0).toPath().getParent();
+    Files.createDirectories(root);
+    assertThrows(IllegalStateException.class, () -> users.createUser(0));
+    Path orphan = Files.write(root.resolve("orphan"), new byte[]{42});
+    assertThrows(IllegalStateException.class, () -> users.createUser(0));
+    assertFalse(install(0).success);
+    assertFalse(users.exists(0));
+    assertFalse(pm.hasUserPackages(0));
+    assertArrayEquals(new byte[]{42}, Files.readAllBytes(orphan));
+  }
+
+  @Test public void deRootFailureRetainsTicketAndRetryProtectsOtherAndRecreatedUsers() throws Exception {
+    Path[] other = seed(1);
+    Path root = seed(0)[1].getParent().getParent();
+    long generation = users.getUserInfo(0).createTime;
+    Path orphan = Files.createDirectories(root.resolve("unregistered/nested")).resolve("save");
+    Files.write(orphan, new byte[]{42});
+    try (Fault ignored = Fault.delete(orphan)) {
+      assertThrows(SecurityException.class, () -> users.deleteUser(0, generation));
+    }
+    users.systemReady();
+    assertTrue(users.matchesPendingUserDeletion(0, generation));
+    assertThrows(IllegalStateException.class, () -> users.createUser(0));
+    assertThrows(IllegalStateException.class, () -> users.deleteUser(0, generation + 1));
+    assertTrue(Files.exists(orphan));
+    intact(other, 1);
+    users.deleteUser(0, generation);
+    assertTrue(Files.notExists(root));
+    assertNull(users.getPendingUserDeletion(0));
+    assertTrue(users.createUser(0).createTime > generation);
+    Path[] fresh = seed(0);
+    assertThrows(IllegalStateException.class, () -> users.deleteUser(0, generation));
+    synchronized (pm.getInstallLock()) {
+      assertThrows(SecurityException.class, () -> pm.cleanupDeletedUser(0, generation));
+    }
+    intact(fresh, 0);
+    intact(other, 1);
+  }
+
+  @Test public void linkedDeRootCannotRedirectPackageCleanupToAnotherUser() throws Exception {
+    Path[] other = seed(1);
+    Path marker = seed(0)[1];
+    Path root = marker.getParent().getParent();
+    Files.move(root, root.resolveSibling("detached"));
+    Files.createSymbolicLink(root, other[1].getParent().getParent());
+    users.deleteUser(0, users.getUserInfo(0).createTime);
+    assertTrue(Files.notExists(root, java.nio.file.LinkOption.NOFOLLOW_LINKS));
+    intact(other, 1);
+  }
+
   @Test public void ownerOrJournalFailureLeavesAllDataAndColdInstallUsable() throws Exception {
     Path[] files = seed(0);
     Path owner = PackageUninstallTransaction.owner(NAME);
@@ -308,7 +360,7 @@ public class PackageUninstallQueryTest {
     assertEquals(Collections.singletonList("0:true"), callbacks);
   }
 
-  @Test public void wholeUserRetryKeepsItsTicketUntilUserManagerFinishes() throws Exception {
+  @Test public void bootFinishesUserDeletionAfterInterruptedPackageRemoval() throws Exception {
     Path[] zero = seed(0), one = seed(1);
     long generation = users.getUserInfo(0).createTime;
     try (Fault ignored = Fault.delete(zero[2])) {
@@ -316,20 +368,119 @@ public class PackageUninstallQueryTest {
       assertTrue(users.matchesPendingUserDeletion(0, generation));
       assertThrows(IllegalStateException.class, () -> users.createUser(0));
       pending();
+      restart();
+      assertTrue(users.matchesPendingUserDeletion(0, generation));
+      assertThrows(IllegalStateException.class, () -> users.createUser(0));
+      pending();
+      intact(one, 1);
     }
     restart();
-    assertTrue(users.matchesPendingUserDeletion(0, generation));
+    assertNull(users.getPendingUserDeletion(0));
+    assertFalse(BEnvironment.getUserDir(0).exists());
+    assertFalse(BEnvironment.getExternalUserDir(0).exists());
     assertFalse(pm.hasUserPackages(0));
     gone(zero);
     intact(one, 1);
-    users.deleteUser(0, generation);
-    assertNull(users.getPendingUserDeletion(0));
     assertTrue(users.createUser(0).createTime > generation);
     Path[] fresh = seed(0);
     assertThrows(IllegalStateException.class, () -> users.deleteUser(0, generation));
     restart();
     intact(fresh, 0);
     assertEquals(Collections.singletonList("0:false"), callbacks);
+  }
+
+  @Test public void uncommittedReceiptCannotDeleteAnInstalledUserAtBoot() throws Exception {
+    Path[] zero = seed(0), one = seed(1);
+    long generation = users.getUserInfo(0).createTime;
+    Path table = BEnvironment.getUserInfoConf().toPath();
+    byte[] committed = Files.readAllBytes(table);
+    try (Fault ignored = Fault.write(PackageUninstallTransaction.owner(NAME).toString()::equals)) {
+      assertThrows(IllegalStateException.class, () -> users.deleteUser(0, generation));
+    }
+    assertTrue(users.matchesPendingUserDeletion(0, generation));
+    // Reconstruct the instant before atomic replacement, using a real serialized receipt.
+    Path staged = table.resolveSibling(table.getFileName() + ".new");
+    Files.move(table, staged);
+    Files.write(table, committed);
+    restart();
+    assertEquals(generation, users.getUserInfo(0).createTime);
+    assertNull(users.getPendingUserDeletion(0));
+    assertTrue(pm.isInstalled(NAME, 0));
+    assertEquals("installed", query(0));
+    assertEquals("installed", query(1));
+    intact(zero, 0);
+    intact(one, 1);
+    assertFalse(Files.exists(journal));
+    assertTrue(callbacks.isEmpty());
+  }
+
+  @Test public void bootRetriesCommittedUserWithoutPackageJournalAfterRegistryScan() throws Exception {
+    Path[] zero = seed(0), one = seed(1);
+    long generation = users.getUserInfo(0).createTime;
+    Path owner = PackageUninstallTransaction.owner(NAME);
+    try (Fault ignored = Fault.write(owner.toString()::equals)) {
+      assertThrows(IllegalStateException.class, () -> users.deleteUser(0, generation));
+    }
+    assertFalse(Files.exists(journal));
+    assertTrue(users.matchesPendingUserDeletion(0, generation));
+    assertThrows(IllegalStateException.class, () -> users.deleteUser(0, users.getUserInfo(1).createTime));
+    Path epoch = InstallationQueryStore.root(dataDir).resolve("0").resolve(InstallationQueryStore.USER_EPOCH);
+    try (Fault ignored = Fault.write(epoch.toString()::equals)) {
+      restart();
+      assertTrue(users.matchesPendingUserDeletion(0, generation));
+      assertTrue(pm.hasUserPackages(0));
+      assertFalse(pm.isInstalled(NAME, 0));
+      assertEquals("unknown", query(0));
+      assertEquals("installed", query(1));
+      assertTrue(callbacks.isEmpty());
+      pm.getSettings().scanPackage(NAME);
+      assertEquals("unknown", query(0));
+      assertTrue(install(1).success);
+      assertEquals("installed", query(1));
+      assertEquals("unknown", query(0));
+      intact(zero, 0);
+      intact(one, 1);
+    }
+    restart();
+    assertNull(users.getPendingUserDeletion(0));
+    assertFalse(pm.hasUserPackages(0));
+    assertFalse(BPackageSettings.readPackage(NAME, null).userState.containsKey(0));
+    gone(zero);
+    intact(one, 1);
+    assertEquals(Collections.singletonList("0:false"), callbacks);
+  }
+
+  @Test public void oneBlockedUserDirectoryDoesNotStrandOtherReceiptsOrRepeatCallbacks() throws Exception {
+    Path[] zero = seed(0), one = seed(1);
+    long generation = users.getUserInfo(0).createTime;
+    Path blocked = BEnvironment.getExternalUserDir(0).toPath().resolve("remaining");
+    Files.write(blocked, new byte[]{7});
+    try (Fault ignored = Fault.delete(blocked)) {
+      assertThrows(SecurityException.class, () -> users.deleteUser(0, generation));
+    }
+    gone(zero);
+    assertFalse(Files.exists(journal));
+    long other = users.createUser(3).createTime;
+    Path leftover = BEnvironment.getUserDir(3).toPath().resolve("remaining");
+    Files.createDirectories(leftover.getParent());
+    Files.write(leftover, new byte[]{8});
+    try (Fault ignored = Fault.delete(leftover)) {
+      assertThrows(SecurityException.class, () -> users.deleteUser(3, other));
+    }
+    try (Fault ignored = Fault.delete(blocked)) {
+      restart();
+      assertTrue(users.matchesPendingUserDeletion(0, generation));
+      assertThrows(IllegalStateException.class, () -> users.createUser(0));
+      assertArrayEquals(new byte[]{7}, Files.readAllBytes(blocked));
+      assertNull(users.getPendingUserDeletion(3));
+      assertFalse(Files.exists(leftover.getParent()));
+      intact(one, 1);
+    }
+    restart();
+    assertNull(users.getPendingUserDeletion(0));
+    assertFalse(Files.exists(blocked.getParent()));
+    assertEquals(Collections.singletonList("0:false"), callbacks);
+    intact(one, 1);
   }
 
   @Test public void fullUninstallChecksEveryUserBeforeRemovingSharedApk() throws Exception {
