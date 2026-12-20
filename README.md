@@ -2,9 +2,9 @@
 
 **安装 GTP Runtime 后，直接在「扩展 → 在线译包」一键下载官方翻译包。** 无需另找 ZIP，也不需要修改或重签游戏。支持免 Root 虚拟空间与 Root / LSPosed 直连。
 
-## [下载 GTP Runtime v0.2.1（APK）](https://github.com/jiwangyihao/gtp-runtime/releases/download/v0.2.1/gtp-runtime-0.2.1-arm64-v8a.apk)
+## [下载 GTP Runtime v0.2.2（APK）](https://github.com/jiwangyihao/gtp-runtime/releases/download/v0.2.2/gtp-runtime-0.2.2-arm64-v8a.apk)
 
-Android 16（API 36）起，`arm64-v8a`。**v0.2.0 用户可直接覆盖升级**，无需卸载或清除数据。 [发布说明](https://github.com/jiwangyihao/gtp-runtime/releases/tag/v0.2.1) · [校验清单](https://github.com/jiwangyihao/gtp-runtime/releases/download/v0.2.1/SHA256SUMS)
+Android 16（API 36）起，`arm64-v8a`。**v0.2.0、v0.2.1 用户可直接覆盖升级**，无需卸载或清除数据。 [发布说明](https://github.com/jiwangyihao/gtp-runtime/releases/tag/v0.2.2) · [校验清单](https://github.com/jiwangyihao/gtp-runtime/releases/download/v0.2.2/SHA256SUMS)
 
 > **已安装 v0.1.0？先保留旧版和原虚拟空间。** v0.2.0 更换了签名证书，不能直接覆盖安装。请先按游戏提供的方式备份或转移进度，确认可以恢复。GTP 的配置导出**不含游戏存档**。未确认能恢复前，请勿卸载旧版或清除数据。
 

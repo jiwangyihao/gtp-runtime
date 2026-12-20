@@ -41,7 +41,7 @@ class ReleaseMetadataTests(unittest.TestCase):
         (self.root / metadata.CERTIFICATE).write_bytes(pem)
         self.fingerprint = hashlib.sha256(ssl.PEM_cert_to_DER_cert(pem.decode('ascii'))).hexdigest()
         self.signers = f'Signer #1 certificate SHA-256 digest: {self.fingerprint}\n'
-        self.badging = ("package: name='top.jwyihao.gtp.runtime' versionCode='4' versionName='0.2.1'\n"
+        self.badging = ("package: name='top.jwyihao.gtp.runtime' versionCode='5' versionName='0.2.2'\n"
                         "sdkVersion:'36'\ntargetSdkVersion:'36'\n")
         microg = {name: ('test fixture: ' + name).encode() for name in metadata.MICROG_HASHES}
         fixture_hashes = {name: hashlib.sha256(data).hexdigest() for name, data in microg.items()}
@@ -122,7 +122,7 @@ class ReleaseMetadataTests(unittest.TestCase):
         self.assertEqual(pack_package['packageFileName'], self.pack_path.name)
         self.assertIn({'algorithm': 'SHA256', 'checksumValue': self.entry['artifact']['sha256']},
                       pack_package['checksums'])
-        self.assertEqual(document['name'], 'GTP Runtime 0.2.1 and translation pack ' + self.entry['version'])
+        self.assertEqual(document['name'], 'GTP Runtime 0.2.2 and translation pack ' + self.entry['version'])
         with ZipFile(self.pack_path) as archive:
             expected = {name: metadata.hashes(io.BytesIO(archive.read(name))) for name in archive.namelist()}
         files = [item for item in document['files'] if item['SPDXID'].startswith('SPDXRef-TranslationPack-File-')]
@@ -139,13 +139,13 @@ class ReleaseMetadataTests(unittest.TestCase):
                'memberCount': len(self.apk_members), 'fileMemberCount': len(self.apk_members)}
         self.assertEqual(identity, {
             'schema': 'gtp.release-identity.v2', 'applicationId': 'top.jwyihao.gtp.runtime',
-            'versionName': '0.2.1', 'versionCode': 4, 'minSdkVersion': 36, 'targetSdkVersion': 36,
+            'versionName': '0.2.2', 'versionCode': 5, 'minSdkVersion': 36, 'targetSdkVersion': 36,
             'abis': ['arm64-v8a'], 'canonicalChannel': metadata.RELEASE, 'artifact': apk,
             'certificate': {'path': metadata.CERTIFICATE, 'sha256': self.fingerprint,
                             'pemSha256': hashlib.sha256((self.root / metadata.CERTIFICATE).read_bytes()).hexdigest()},
         })
         self.assertEqual(manifest['assets'][0], apk)
-        self.assertEqual(manifest['source'], {'repository': metadata.REPOSITORY, 'tag': 'v0.2.1',
+        self.assertEqual(manifest['source'], {'repository': metadata.REPOSITORY, 'tag': 'v0.2.2',
                                               'releaseUrl': metadata.RELEASE})
         self.assertEqual(manifest['buildInputs'], metadata.INPUTS)
         self.assertEqual(manifest['microG']['source'], metadata.MICROG)
@@ -154,7 +154,7 @@ class ReleaseMetadataTests(unittest.TestCase):
         self.assertEqual({item['artifactPath']: item['sha256'] for item in manifest['payload']},
                          {name: hashlib.sha256(data).hexdigest() for name, data in self.apk_members.items()})
         app = next(item for item in document['packages'] if item['SPDXID'] == 'SPDXRef-Runtime')
-        self.assertEqual(app['versionInfo'], '0.2.1')
+        self.assertEqual(app['versionInfo'], '0.2.2')
         self.assertEqual(app['downloadLocation'], apk['url'])
         self.assertEqual(app['checksums'], metadata.checksums(apk))
         self.assertEqual(self.tools.call_args_list[0].args[0],
@@ -279,8 +279,8 @@ class ReleaseMetadataTests(unittest.TestCase):
 
     def test_apk_badging_checks_are_still_enforced(self):
         original = self.badging
-        for badging in [original.replace("versionName='0.2.1'", "versionName='9.9.9'"),
-                        original.replace("versionCode='4'", "versionCode='5'"),
+        for badging in [original.replace("versionName='0.2.2'", "versionName='9.9.9'"),
+                        original.replace("versionCode='5'", "versionCode='6'"),
                         original.replace('top.jwyihao.gtp.runtime', 'org.example.other'),
                         original.replace("sdkVersion:'36'", "sdkVersion:'35'"),
                         original.replace("targetSdkVersion:'36'", "targetSdkVersion:'35'"),

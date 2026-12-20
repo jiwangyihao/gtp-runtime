@@ -20,12 +20,12 @@ from zipfile import BadZipFile, ZipFile
 
 
 REPOSITORY = 'https://github.com/jiwangyihao/gtp-runtime'
-VERSION = '0.2.1'
+VERSION = '0.2.2'
 TAG = f'v{VERSION}'
 RELEASE = f'{REPOSITORY}/releases/tag/{TAG}'
 DOWNLOAD = f'{REPOSITORY}/releases/download/{TAG}/'
 APP_ID = 'top.jwyihao.gtp.runtime'
-CODE = 4
+CODE = 5
 SDK = 36
 ABI = 'arm64-v8a'
 APK = f'gtp-runtime-{VERSION}-{ABI}.apk'
