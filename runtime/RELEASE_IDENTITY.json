@@ -1,20 +1,20 @@
 {
   "schema": "gtp.release-identity.v2",
   "applicationId": "top.jwyihao.gtp.runtime",
-  "versionName": "0.2.1",
-  "versionCode": 4,
+  "versionName": "0.2.2",
+  "versionCode": 5,
   "minSdkVersion": 36,
   "targetSdkVersion": 36,
   "abis": [
     "arm64-v8a"
   ],
-  "canonicalChannel": "https://github.com/jiwangyihao/gtp-runtime/releases/tag/v0.2.1",
+  "canonicalChannel": "https://github.com/jiwangyihao/gtp-runtime/releases/tag/v0.2.2",
   "artifact": {
-    "path": "gtp-runtime-0.2.1-arm64-v8a.apk",
-    "url": "https://github.com/jiwangyihao/gtp-runtime/releases/download/v0.2.1/gtp-runtime-0.2.1-arm64-v8a.apk",
-    "size": 126946246,
-    "sha256": "89be309e5c2fdb3f0cac50312e8bd2fe425ecaafe5e619f478209f3707f98c6a",
-    "sha1": "36dde4713d7842e94a4c53c1c6a35aa1ad23944b",
+    "path": "gtp-runtime-0.2.2-arm64-v8a.apk",
+    "url": "https://github.com/jiwangyihao/gtp-runtime/releases/download/v0.2.2/gtp-runtime-0.2.2-arm64-v8a.apk",
+    "size": 126995398,
+    "sha256": "781a4dd39977d802b3379da267159994b2f3a14a24b089226ec23db6d27b779b",
+    "sha1": "af8baa14a8793afee0f1eca3d06a05a8ffb80a66",
     "memberCount": 973,
     "fileMemberCount": 973
   },
