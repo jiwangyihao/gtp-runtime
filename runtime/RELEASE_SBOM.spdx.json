@@ -2,10 +2,10 @@
   "spdxVersion": "SPDX-2.3",
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
-  "name": "GTP Runtime 0.2.2 and translation pack 2026.12.21.8",
-  "documentNamespace": "https://github.com/jiwangyihao/gtp-runtime/spdx/v0.2.2/918aae6f-af58-490d-b300-1b9c549b098b",
+  "name": "GTP Runtime 0.2.2 and translation pack 2026.12.19.7",
+  "documentNamespace": "https://github.com/jiwangyihao/gtp-runtime/spdx/v0.2.2/b9727bb6-978a-4a98-9d6a-59aff95e6c3c",
   "creationInfo": {
-    "created": "2026-12-21T03:30:37Z",
+    "created": "2026-12-20T04:02:29Z",
     "creators": [
       "Tool: release_metadata.py-0.2.2"
     ]
@@ -46,27 +46,27 @@
     {
       "SPDXID": "SPDXRef-TranslationPack",
       "name": "mushoku-chronicle.zh-cn",
-      "versionInfo": "2026.12.21.8",
-      "downloadLocation": "https://github.com/jiwangyihao/gtp-runtime/releases/download/pack-mushoku-2026.12.21.8/mushoku-chronicle.zh-cn-2026.12.21.8-1.4.3.zip",
+      "versionInfo": "2026.12.19.7",
+      "downloadLocation": "https://github.com/jiwangyihao/gtp-runtime/releases/download/pack-mushoku-2026.12.19.7/mushoku-chronicle.zh-cn-2026.12.19.7-1.4.3.zip",
       "filesAnalyzed": true,
       "licenseDeclared": "CC-BY-SA-4.0",
       "licenseConcluded": "NOASSERTION",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "ARCHIVE",
       "licenseComments": "CC-BY-SA-4.0 applies to the community translations by GTP community, not to the original game text or artwork. See the translation pack NOTICE.",
-      "packageFileName": "mushoku-chronicle.zh-cn-2026.12.21.8-1.4.3.zip",
+      "packageFileName": "mushoku-chronicle.zh-cn-2026.12.19.7-1.4.3.zip",
       "checksums": [
         {
           "algorithm": "SHA1",
-          "checksumValue": "89ea61674dff9a7c1e0e45f9960dfca4c77ef992"
+          "checksumValue": "2a7e1f85e322d759d943aa21950b42181ecb1ed4"
         },
         {
           "algorithm": "SHA256",
-          "checksumValue": "9daf7d4dd4a204c9adc37eb1612acbd04712503af89d108e08a5bc14986d4cbc"
+          "checksumValue": "4cda93bf89d41a1ed5b43cad8fe476a2c0920ed6336e5f89600091467f8ddda8"
         }
       ],
       "packageVerificationCode": {
-        "packageVerificationCodeValue": "f89204b167bdc110e435e69ddd3785fcb65c9bcf"
+        "packageVerificationCodeValue": "19d381ff4eefcd9ac7eceab6930d905eaf9c4acc"
       },
       "licenseInfoFromFiles": [
         "NOASSERTION"
@@ -18714,11 +18714,11 @@
       "checksums": [
         {
           "algorithm": "SHA1",
-          "checksumValue": "60c10e6db6b888f2093d2b87f63f47b9a96ed77c"
+          "checksumValue": "8a92f42087801c309ab9f1d765dafdee0eb3087d"
         },
         {
           "algorithm": "SHA256",
-          "checksumValue": "540c90e997026ce499ac29d91b625a9a67c12a5ad0725fb9619546de618cd8a6"
+          "checksumValue": "2d32b889345a490d5281662df9a35bdfd87bace269b3e0e73894002c923097b5"
         }
       ],
       "licenseConcluded": "NOASSERTION",
@@ -18733,11 +18733,11 @@
       "checksums": [
         {
           "algorithm": "SHA1",
-          "checksumValue": "a7e2f8c16a58a1cf671b130c1f24ce5097367919"
+          "checksumValue": "254b081c18acf8b41e72638a79c9ea3c9f50975f"
         },
         {
           "algorithm": "SHA256",
-          "checksumValue": "3f67e9a3c3307846c22984e0bbe6a0af64b1c23da433ca10c256143eb0d6fe47"
+          "checksumValue": "617f10c9e40083a90a9a10d0592055387886c5d9468617c7cfef91becd073a06"
         }
       ],
       "licenseConcluded": "NOASSERTION",
@@ -18752,11 +18752,11 @@
       "checksums": [
         {
           "algorithm": "SHA1",
-          "checksumValue": "30abdd62d7a412c1b809c99a217db345f29d0cb1"
+          "checksumValue": "7c395a658bb3edd9b989380d03ccb65334afadc1"
         },
         {
           "algorithm": "SHA256",
-          "checksumValue": "67aa18382a34a9526a744dc35ef8847f4010e77a9a3f57323e2318007598e633"
+          "checksumValue": "eade8f2d7f23a620954f45dd482f4b2f3b954b85d8666a50f70868d2e56156e3"
         }
       ],
       "licenseConcluded": "NOASSERTION",
@@ -22643,25 +22643,6 @@
     },
     {
       "SPDXID": "SPDXRef-TranslationPack-File-209",
-      "fileName": "./web-images/24890e2b1c7d81b6fe809b1cc786a9371248eeb7ad95ebeb1e7b9ce0693eed88.png",
-      "checksums": [
-        {
-          "algorithm": "SHA1",
-          "checksumValue": "23354dc02df7c0b01e44b834e46e6d342ac214d7"
-        },
-        {
-          "algorithm": "SHA256",
-          "checksumValue": "24890e2b1c7d81b6fe809b1cc786a9371248eeb7ad95ebeb1e7b9ce0693eed88"
-        }
-      ],
-      "licenseConcluded": "NOASSERTION",
-      "licenseInfoInFiles": [
-        "NOASSERTION"
-      ],
-      "copyrightText": "NOASSERTION"
-    },
-    {
-      "SPDXID": "SPDXRef-TranslationPack-File-210",
       "fileName": "./web-images/24969fa0ef2d5035e207c975a3200696a306bdc3fddf6bd4250dd6504252cf95.png",
       "checksums": [
         {
@@ -22680,7 +22661,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-211",
+      "SPDXID": "SPDXRef-TranslationPack-File-210",
       "fileName": "./web-images/265a8e7e964eb38749197756f2517d136ca3135e8c0fbff9d0659d0b996cc1bb.png",
       "checksums": [
         {
@@ -22699,7 +22680,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-212",
+      "SPDXID": "SPDXRef-TranslationPack-File-211",
       "fileName": "./web-images/32efee8419d1752d3b4b85edd66515548b290000c4e8849a242be0be6ab6cb08.png",
       "checksums": [
         {
@@ -22718,26 +22699,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-213",
-      "fileName": "./web-images/33cdc6670698d818f769f7128e9ab2c2737223adaf7764169188e0c47530c21b.png",
-      "checksums": [
-        {
-          "algorithm": "SHA1",
-          "checksumValue": "0ed56e96e95798b1ac2c971db92064a2b68e3d53"
-        },
-        {
-          "algorithm": "SHA256",
-          "checksumValue": "33cdc6670698d818f769f7128e9ab2c2737223adaf7764169188e0c47530c21b"
-        }
-      ],
-      "licenseConcluded": "NOASSERTION",
-      "licenseInfoInFiles": [
-        "NOASSERTION"
-      ],
-      "copyrightText": "NOASSERTION"
-    },
-    {
-      "SPDXID": "SPDXRef-TranslationPack-File-214",
+      "SPDXID": "SPDXRef-TranslationPack-File-212",
       "fileName": "./web-images/33de2a948273cef962da94148ec278646de4cabf3a86f2853444ea867dc9ec37.png",
       "checksums": [
         {
@@ -22756,7 +22718,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-215",
+      "SPDXID": "SPDXRef-TranslationPack-File-213",
       "fileName": "./web-images/35ba771331f19cc7728327b22e4a6445e82e290c82084a59e006a10b70b3fc85.png",
       "checksums": [
         {
@@ -22775,7 +22737,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-216",
+      "SPDXID": "SPDXRef-TranslationPack-File-214",
       "fileName": "./web-images/3994e2af42f3c24a426e1b620f86565e8c6fad69bde2f16b93b9eb5f0be7f342.png",
       "checksums": [
         {
@@ -22794,7 +22756,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-217",
+      "SPDXID": "SPDXRef-TranslationPack-File-215",
       "fileName": "./web-images/3cb0dc5678adf3730bccb976bd35c88afdb52df8e8f9cbbf0954a7a81bd5e1c0.png",
       "checksums": [
         {
@@ -22813,7 +22775,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-218",
+      "SPDXID": "SPDXRef-TranslationPack-File-216",
       "fileName": "./web-images/46f48f24496da733ae3b0e764cc1a3cf91916f7d6957cf08b729c7970300584d.png",
       "checksums": [
         {
@@ -22832,7 +22794,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-219",
+      "SPDXID": "SPDXRef-TranslationPack-File-217",
       "fileName": "./web-images/47f1d39e7c0cb13eef91f542a64fbdd59a1c681954c523b119c2810a3d93d692.png",
       "checksums": [
         {
@@ -22851,7 +22813,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-220",
+      "SPDXID": "SPDXRef-TranslationPack-File-218",
       "fileName": "./web-images/494f780de200d563fee442fea72192c0f959181764f2d259bb3affe29cfe1a50.png",
       "checksums": [
         {
@@ -22870,7 +22832,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-221",
+      "SPDXID": "SPDXRef-TranslationPack-File-219",
       "fileName": "./web-images/4a71d716c73702f3e4f8a67a8d8ebb02ff369555d93fe9e357487e03547cbe7a.png",
       "checksums": [
         {
@@ -22889,7 +22851,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-222",
+      "SPDXID": "SPDXRef-TranslationPack-File-220",
       "fileName": "./web-images/4b4c497a3c77cf451e172404508a879b2678ccb169568d8d911a251afaade36e.png",
       "checksums": [
         {
@@ -22908,7 +22870,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-223",
+      "SPDXID": "SPDXRef-TranslationPack-File-221",
       "fileName": "./web-images/4b93c8fc44670ade7f01f1cabf59a8b462b7c76eceab43e3a1d1bc26e1b73442.png",
       "checksums": [
         {
@@ -22927,7 +22889,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-224",
+      "SPDXID": "SPDXRef-TranslationPack-File-222",
       "fileName": "./web-images/4f44a448f43f10bb577ee97d6705554a1f8eb666d5e042aa4bc06f230761f3d3.png",
       "checksums": [
         {
@@ -22946,7 +22908,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-225",
+      "SPDXID": "SPDXRef-TranslationPack-File-223",
       "fileName": "./web-images/52582e987198784dcd500ee639e1c60567cafdee9c59ae127da65e535d824fa4.png",
       "checksums": [
         {
@@ -22965,7 +22927,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-226",
+      "SPDXID": "SPDXRef-TranslationPack-File-224",
       "fileName": "./web-images/536cb3471610a37da8acd99a40fc845a23a1e6b4b2be9bad8565949056fb8c87.png",
       "checksums": [
         {
@@ -22984,7 +22946,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-227",
+      "SPDXID": "SPDXRef-TranslationPack-File-225",
       "fileName": "./web-images/5680daa589828a210bf480a5342490467b96ba7db1e2d3ada607dcd94762a9db.png",
       "checksums": [
         {
@@ -23003,7 +22965,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-228",
+      "SPDXID": "SPDXRef-TranslationPack-File-226",
       "fileName": "./web-images/57437d484603e9324e48c773991df67d6653617520de222adee6fa4b05e4e68a.png",
       "checksums": [
         {
@@ -23022,7 +22984,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-229",
+      "SPDXID": "SPDXRef-TranslationPack-File-227",
       "fileName": "./web-images/5b6d2e9c3d9c63b7fe8fc9f08c3cf504384b5963adeab983e5394858260ea7da.png",
       "checksums": [
         {
@@ -23041,7 +23003,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-230",
+      "SPDXID": "SPDXRef-TranslationPack-File-228",
       "fileName": "./web-images/6c7674ec7937b09b77a85181f972a5f998ddadaf31a4c7fb6c7489bfecbaf055.png",
       "checksums": [
         {
@@ -23060,7 +23022,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-231",
+      "SPDXID": "SPDXRef-TranslationPack-File-229",
       "fileName": "./web-images/6ce69b6db6d7bbd02ecc7d43583a7d88830cf9a3f62e64ca684de553b09bba87.png",
       "checksums": [
         {
@@ -23079,26 +23041,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-232",
-      "fileName": "./web-images/6eec7929430b08ad498efc18ab63f9adfe8b18ba96f045cbe9efac881bfe4da7.png",
-      "checksums": [
-        {
-          "algorithm": "SHA1",
-          "checksumValue": "ba986fcef64d764e63b34a9b424916e98a964d2a"
-        },
-        {
-          "algorithm": "SHA256",
-          "checksumValue": "6eec7929430b08ad498efc18ab63f9adfe8b18ba96f045cbe9efac881bfe4da7"
-        }
-      ],
-      "licenseConcluded": "NOASSERTION",
-      "licenseInfoInFiles": [
-        "NOASSERTION"
-      ],
-      "copyrightText": "NOASSERTION"
-    },
-    {
-      "SPDXID": "SPDXRef-TranslationPack-File-233",
+      "SPDXID": "SPDXRef-TranslationPack-File-230",
       "fileName": "./web-images/6f200c07e0610b361eb95b620b7c999ebc97d64e5dd2e5a65ba0326fb36648c3.png",
       "checksums": [
         {
@@ -23117,7 +23060,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-234",
+      "SPDXID": "SPDXRef-TranslationPack-File-231",
       "fileName": "./web-images/6f894b29c7191f2fe1c71fa1a9b6de9370e9e43e3791e49edebeb2f5eec9e9c0.png",
       "checksums": [
         {
@@ -23136,7 +23079,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-235",
+      "SPDXID": "SPDXRef-TranslationPack-File-232",
       "fileName": "./web-images/70984bd49985847c3e33085a8418ac6e51f6b24d9cce0c4397750c3e1aa8e4ab.png",
       "checksums": [
         {
@@ -23155,7 +23098,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-236",
+      "SPDXID": "SPDXRef-TranslationPack-File-233",
       "fileName": "./web-images/718f817fa93aba5935c579683a60571a88a986748c42f47122d6d90d5b7c5a91.png",
       "checksums": [
         {
@@ -23174,7 +23117,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-237",
+      "SPDXID": "SPDXRef-TranslationPack-File-234",
       "fileName": "./web-images/71b7d625c65f33f250f6353f3caa505ed9eff675694212c8ad017cdb58a0a574.png",
       "checksums": [
         {
@@ -23193,7 +23136,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-238",
+      "SPDXID": "SPDXRef-TranslationPack-File-235",
       "fileName": "./web-images/7208280903d867a537bf6cd8dcefcbbf30ba21a495872b2bcde2056c0182eb05.png",
       "checksums": [
         {
@@ -23212,7 +23155,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-239",
+      "SPDXID": "SPDXRef-TranslationPack-File-236",
       "fileName": "./web-images/74ab93e068af406a6525bb28d782f782cb879a0c0243d9906d662f49eed90412.png",
       "checksums": [
         {
@@ -23231,7 +23174,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-240",
+      "SPDXID": "SPDXRef-TranslationPack-File-237",
       "fileName": "./web-images/75dfbb2df54a3bcbe9448cc2a7437b272da2ca7b68e5760d8115653fafd10e60.png",
       "checksums": [
         {
@@ -23250,7 +23193,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-241",
+      "SPDXID": "SPDXRef-TranslationPack-File-238",
       "fileName": "./web-images/7b1b7cb7917cdb4e30f71bf8333dcd4afe47182229e189060b97c34c023edd5b.png",
       "checksums": [
         {
@@ -23269,7 +23212,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-242",
+      "SPDXID": "SPDXRef-TranslationPack-File-239",
       "fileName": "./web-images/89404e81770e280db17d7c7db668798c834e6756767bf57c38b9a89564343dc4.png",
       "checksums": [
         {
@@ -23288,7 +23231,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-243",
+      "SPDXID": "SPDXRef-TranslationPack-File-240",
       "fileName": "./web-images/89aeb1dfa096f2516b9eed2ba941f2276b9e6ff2ccaef8191c124c70d778028b.png",
       "checksums": [
         {
@@ -23307,7 +23250,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-244",
+      "SPDXID": "SPDXRef-TranslationPack-File-241",
       "fileName": "./web-images/8ab29c31a12c256e1b341a3ef4ccc3500b376f1033485cd959c67b29e8d1cab6.png",
       "checksums": [
         {
@@ -23326,7 +23269,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-245",
+      "SPDXID": "SPDXRef-TranslationPack-File-242",
       "fileName": "./web-images/9240e195f7a7eb4169a4529ba0206c3f6015054692c670bac069f6fe71d7fd8f.png",
       "checksums": [
         {
@@ -23345,7 +23288,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-246",
+      "SPDXID": "SPDXRef-TranslationPack-File-243",
       "fileName": "./web-images/93ba0847fafb94275c8e9e6ed5ba9e95fddf6cc30e61b8f279823285aac3886d.png",
       "checksums": [
         {
@@ -23364,7 +23307,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-247",
+      "SPDXID": "SPDXRef-TranslationPack-File-244",
       "fileName": "./web-images/97d15b0029d25ad61e9c6a0efaf2f0e3f58c33db4cececb1b98c4ef0615770f0.png",
       "checksums": [
         {
@@ -23383,7 +23326,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-248",
+      "SPDXID": "SPDXRef-TranslationPack-File-245",
       "fileName": "./web-images/9910f3d14d6ea7332a477166ae1fccca8c80d2324a3a1166643843f624f06984.png",
       "checksums": [
         {
@@ -23402,7 +23345,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-249",
+      "SPDXID": "SPDXRef-TranslationPack-File-246",
       "fileName": "./web-images/9a4bf9f1cf27496dae679617b37a1734000de0ecb6b538fb8e74bba1d31698a6.png",
       "checksums": [
         {
@@ -23421,7 +23364,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-250",
+      "SPDXID": "SPDXRef-TranslationPack-File-247",
       "fileName": "./web-images/9f17aa1bb127e3125cc4def7210d71a2ad5c132bd3b4cb1e86a6dbd46ff7b9e4.png",
       "checksums": [
         {
@@ -23440,7 +23383,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-251",
+      "SPDXID": "SPDXRef-TranslationPack-File-248",
       "fileName": "./web-images/a0f2a29fec2a47b35ead57fd0877620b73b418693be099cfa007af3bd2b2bdc1.png",
       "checksums": [
         {
@@ -23459,7 +23402,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-252",
+      "SPDXID": "SPDXRef-TranslationPack-File-249",
       "fileName": "./web-images/a230783de2677ebd5efb97929371f495249f1783427c5846b16f9fd435477705.png",
       "checksums": [
         {
@@ -23478,7 +23421,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-253",
+      "SPDXID": "SPDXRef-TranslationPack-File-250",
       "fileName": "./web-images/a3d709efa8c975e93a431cbc62fd8ec0c3c3d18aedbf7393b2d0bf7c539ab94a.png",
       "checksums": [
         {
@@ -23497,7 +23440,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-254",
+      "SPDXID": "SPDXRef-TranslationPack-File-251",
       "fileName": "./web-images/a4b1ddd4d539f6e62ea04f2687dc2122c7f21c8e26b182d274c7e30c61ed7b03.png",
       "checksums": [
         {
@@ -23516,7 +23459,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-255",
+      "SPDXID": "SPDXRef-TranslationPack-File-252",
       "fileName": "./web-images/a72b63931c488792b2ada152976778044d1fc427a47837d7bf319bc8a066c8e0.png",
       "checksums": [
         {
@@ -23535,7 +23478,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-256",
+      "SPDXID": "SPDXRef-TranslationPack-File-253",
       "fileName": "./web-images/ac22590354b8cd1b8bd99e2eda0270379236d649420324b88261535e3b77b83f.png",
       "checksums": [
         {
@@ -23554,7 +23497,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-257",
+      "SPDXID": "SPDXRef-TranslationPack-File-254",
       "fileName": "./web-images/adb9a8785721a29ec7448e7e95789273593babd9756c2c434ff291a4eed8d689.png",
       "checksums": [
         {
@@ -23573,7 +23516,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-258",
+      "SPDXID": "SPDXRef-TranslationPack-File-255",
       "fileName": "./web-images/adc86e352dc2e18bda95bab612f450a0646d78a7b01238eb0a0d8f6f62a58187.png",
       "checksums": [
         {
@@ -23592,7 +23535,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-259",
+      "SPDXID": "SPDXRef-TranslationPack-File-256",
       "fileName": "./web-images/bc0cd11e94a962c903a838b664bd962636496f712ef445cc73de24d816a06826.png",
       "checksums": [
         {
@@ -23611,45 +23554,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-260",
-      "fileName": "./web-images/bc392cffcffeeb4f9b4a75f27fb042ba36581de37c7b076f7df5c0560ff70689.png",
-      "checksums": [
-        {
-          "algorithm": "SHA1",
-          "checksumValue": "f283c9204441ad084ce58303e658f4bd72c5d0b9"
-        },
-        {
-          "algorithm": "SHA256",
-          "checksumValue": "bc392cffcffeeb4f9b4a75f27fb042ba36581de37c7b076f7df5c0560ff70689"
-        }
-      ],
-      "licenseConcluded": "NOASSERTION",
-      "licenseInfoInFiles": [
-        "NOASSERTION"
-      ],
-      "copyrightText": "NOASSERTION"
-    },
-    {
-      "SPDXID": "SPDXRef-TranslationPack-File-261",
-      "fileName": "./web-images/bcf6fa2dc37ebb1d6f08a14399e713dd429e23dd582a573c466f8e662c3bd4e5.png",
-      "checksums": [
-        {
-          "algorithm": "SHA1",
-          "checksumValue": "4b54b8f1c322019463c3136e624cd182f3b2c578"
-        },
-        {
-          "algorithm": "SHA256",
-          "checksumValue": "bcf6fa2dc37ebb1d6f08a14399e713dd429e23dd582a573c466f8e662c3bd4e5"
-        }
-      ],
-      "licenseConcluded": "NOASSERTION",
-      "licenseInfoInFiles": [
-        "NOASSERTION"
-      ],
-      "copyrightText": "NOASSERTION"
-    },
-    {
-      "SPDXID": "SPDXRef-TranslationPack-File-262",
+      "SPDXID": "SPDXRef-TranslationPack-File-257",
       "fileName": "./web-images/be735dfb3036cc2302c16322944a233c413ad6261e0baf62308481062b3f9c17.png",
       "checksums": [
         {
@@ -23668,7 +23573,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-263",
+      "SPDXID": "SPDXRef-TranslationPack-File-258",
       "fileName": "./web-images/c06fee4ff01cc789c29622267c714bda9b54b3d1e105f6ceb4367111e15cdd98.png",
       "checksums": [
         {
@@ -23687,7 +23592,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-264",
+      "SPDXID": "SPDXRef-TranslationPack-File-259",
       "fileName": "./web-images/c21df20ac078a17f866ca9d3a9fb974838b5d0e3bd75470f31540c8d6fd3b046.png",
       "checksums": [
         {
@@ -23706,7 +23611,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-265",
+      "SPDXID": "SPDXRef-TranslationPack-File-260",
       "fileName": "./web-images/c59e38170f76e53a85d704e406fcea451cfd6efc08ec95080feb0aaf269d2a32.png",
       "checksums": [
         {
@@ -23725,7 +23630,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-266",
+      "SPDXID": "SPDXRef-TranslationPack-File-261",
       "fileName": "./web-images/c97eace0dacead4bd2a1ab8e6ef1bcd45a007be18a235bd35696e4506e3933e0.png",
       "checksums": [
         {
@@ -23744,26 +23649,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-267",
-      "fileName": "./web-images/cc8f071ac057baa75b0335c61eaf49c5b15b93504bbb8efddf35471a533f4367.png",
-      "checksums": [
-        {
-          "algorithm": "SHA1",
-          "checksumValue": "882f9dc5943fd9d33defab31a781056fd0a226ba"
-        },
-        {
-          "algorithm": "SHA256",
-          "checksumValue": "cc8f071ac057baa75b0335c61eaf49c5b15b93504bbb8efddf35471a533f4367"
-        }
-      ],
-      "licenseConcluded": "NOASSERTION",
-      "licenseInfoInFiles": [
-        "NOASSERTION"
-      ],
-      "copyrightText": "NOASSERTION"
-    },
-    {
-      "SPDXID": "SPDXRef-TranslationPack-File-268",
+      "SPDXID": "SPDXRef-TranslationPack-File-262",
       "fileName": "./web-images/d071a75616396cb287c31dc6689c7e9b5d7b7382a0495c2fa68d88a5ba576abf.png",
       "checksums": [
         {
@@ -23782,7 +23668,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-269",
+      "SPDXID": "SPDXRef-TranslationPack-File-263",
       "fileName": "./web-images/d0a70ee1722fd931bdadded9473195153b24013a73fc7e92c8ce253336f4e3ef.png",
       "checksums": [
         {
@@ -23801,7 +23687,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-270",
+      "SPDXID": "SPDXRef-TranslationPack-File-264",
       "fileName": "./web-images/d1854cfb8c50ec38429b813bb129b938ef85e7a8f2364a149a441b02a6c49361.png",
       "checksums": [
         {
@@ -23820,7 +23706,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-271",
+      "SPDXID": "SPDXRef-TranslationPack-File-265",
       "fileName": "./web-images/d1f5fb9adc72c1cba66fed28be5adc8499809abd566aa07d2de102da9d49762f.png",
       "checksums": [
         {
@@ -23839,7 +23725,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-272",
+      "SPDXID": "SPDXRef-TranslationPack-File-266",
       "fileName": "./web-images/d491bfd8ff7331491b69d7b90205e91ff755f034541017642dbcfd871fec3faf.png",
       "checksums": [
         {
@@ -23858,7 +23744,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-273",
+      "SPDXID": "SPDXRef-TranslationPack-File-267",
       "fileName": "./web-images/d73ee90e9bfbd2868610187bdb5cfd3b75eb66aeea9dda687148367ca87e16e8.png",
       "checksums": [
         {
@@ -23877,7 +23763,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-274",
+      "SPDXID": "SPDXRef-TranslationPack-File-268",
       "fileName": "./web-images/d80ae07535436785f640af3ed8fe3f353f0555456a8051881053a0354b89d3c6.png",
       "checksums": [
         {
@@ -23896,7 +23782,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-275",
+      "SPDXID": "SPDXRef-TranslationPack-File-269",
       "fileName": "./web-images/dcac99fb8b23c2603775a0a0f7e7f7f200980a65943063bd7f7a25c327eb9d62.png",
       "checksums": [
         {
@@ -23915,7 +23801,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-276",
+      "SPDXID": "SPDXRef-TranslationPack-File-270",
       "fileName": "./web-images/e5ed82cc3f13319be0b0b93aa80cd676899c923a7dbc8f00779cc78739852f33.png",
       "checksums": [
         {
@@ -23934,7 +23820,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-277",
+      "SPDXID": "SPDXRef-TranslationPack-File-271",
       "fileName": "./web-images/ecff135922444ce275cc8881c083b22afcb8a98149f66c7bdf43b07b828f2ba3.png",
       "checksums": [
         {
@@ -23953,7 +23839,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-278",
+      "SPDXID": "SPDXRef-TranslationPack-File-272",
       "fileName": "./web-images/efafef5f168d2e4e4a4bc1dcc4731da25b47010f4eff6edea64d16be843255e2.png",
       "checksums": [
         {
@@ -23972,26 +23858,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-279",
-      "fileName": "./web-images/f2c4c6bba562367c973aab50da3e6c3de36d23a497b3bff8061ffff6a3599498.png",
-      "checksums": [
-        {
-          "algorithm": "SHA1",
-          "checksumValue": "326f912f09c5a409051481917100786a9c8ec097"
-        },
-        {
-          "algorithm": "SHA256",
-          "checksumValue": "f2c4c6bba562367c973aab50da3e6c3de36d23a497b3bff8061ffff6a3599498"
-        }
-      ],
-      "licenseConcluded": "NOASSERTION",
-      "licenseInfoInFiles": [
-        "NOASSERTION"
-      ],
-      "copyrightText": "NOASSERTION"
-    },
-    {
-      "SPDXID": "SPDXRef-TranslationPack-File-280",
+      "SPDXID": "SPDXRef-TranslationPack-File-273",
       "fileName": "./web-images/f75228fe0e3433a33ba4fb56c4cf00e1a14cb3cb200056b71c517588251d6537.png",
       "checksums": [
         {
@@ -24010,7 +23877,7 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-281",
+      "SPDXID": "SPDXRef-TranslationPack-File-274",
       "fileName": "./web-images/fed7703607ee0a39c77daaecbf0c919f314b89502e8a562792fce3f947b1d6cb.png",
       "checksums": [
         {
@@ -24029,16 +23896,16 @@
       "copyrightText": "NOASSERTION"
     },
     {
-      "SPDXID": "SPDXRef-TranslationPack-File-282",
+      "SPDXID": "SPDXRef-TranslationPack-File-275",
       "fileName": "./web-images/manifest.json",
       "checksums": [
         {
           "algorithm": "SHA1",
-          "checksumValue": "d287a7278c9aaa2719128b2b4d05aac67717c751"
+          "checksumValue": "4097ed17d099f56151abda2b67aad7e3389cd988"
         },
         {
           "algorithm": "SHA256",
-          "checksumValue": "c35a4e229f6ebb988920a234dd99f950f73b5e8a4a25a2cd8e233421a0da42f2"
+          "checksumValue": "9a52c259d9e26375d52493bda87e917b433d1c4e261efdd591a7346a04a3bfcf"
         }
       ],
       "licenseConcluded": "NOASSERTION",
@@ -30288,41 +30155,6 @@
       "spdxElementId": "SPDXRef-TranslationPack",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-TranslationPack-File-275"
-    },
-    {
-      "spdxElementId": "SPDXRef-TranslationPack",
-      "relationshipType": "CONTAINS",
-      "relatedSpdxElement": "SPDXRef-TranslationPack-File-276"
-    },
-    {
-      "spdxElementId": "SPDXRef-TranslationPack",
-      "relationshipType": "CONTAINS",
-      "relatedSpdxElement": "SPDXRef-TranslationPack-File-277"
-    },
-    {
-      "spdxElementId": "SPDXRef-TranslationPack",
-      "relationshipType": "CONTAINS",
-      "relatedSpdxElement": "SPDXRef-TranslationPack-File-278"
-    },
-    {
-      "spdxElementId": "SPDXRef-TranslationPack",
-      "relationshipType": "CONTAINS",
-      "relatedSpdxElement": "SPDXRef-TranslationPack-File-279"
-    },
-    {
-      "spdxElementId": "SPDXRef-TranslationPack",
-      "relationshipType": "CONTAINS",
-      "relatedSpdxElement": "SPDXRef-TranslationPack-File-280"
-    },
-    {
-      "spdxElementId": "SPDXRef-TranslationPack",
-      "relationshipType": "CONTAINS",
-      "relatedSpdxElement": "SPDXRef-TranslationPack-File-281"
-    },
-    {
-      "spdxElementId": "SPDXRef-TranslationPack",
-      "relationshipType": "CONTAINS",
-      "relatedSpdxElement": "SPDXRef-TranslationPack-File-282"
     },
     {
       "spdxElementId": "SPDXRef-Runtime",

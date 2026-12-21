@@ -1,6 +1,6 @@
 {
   "schema": "gtp.release-asset-manifest.v2",
-  "generatedAt": "2026-12-21T03:30:37Z",
+  "generatedAt": "2026-12-20T04:02:29Z",
   "source": {
     "repository": "https://github.com/jiwangyihao/gtp-runtime",
     "tag": "v0.2.2",
@@ -17,13 +17,13 @@
       "fileMemberCount": 973
     },
     {
-      "path": "mushoku-chronicle.zh-cn-2026.12.21.8-1.4.3.zip",
-      "url": "https://github.com/jiwangyihao/gtp-runtime/releases/download/pack-mushoku-2026.12.21.8/mushoku-chronicle.zh-cn-2026.12.21.8-1.4.3.zip",
-      "size": 89812224,
-      "sha256": "9daf7d4dd4a204c9adc37eb1612acbd04712503af89d108e08a5bc14986d4cbc",
-      "sha1": "89ea61674dff9a7c1e0e45f9960dfca4c77ef992",
-      "memberCount": 282,
-      "fileMemberCount": 282
+      "path": "mushoku-chronicle.zh-cn-2026.12.19.7-1.4.3.zip",
+      "url": "https://github.com/jiwangyihao/gtp-runtime/releases/download/pack-mushoku-2026.12.19.7/mushoku-chronicle.zh-cn-2026.12.19.7-1.4.3.zip",
+      "size": 85263125,
+      "sha256": "4cda93bf89d41a1ed5b43cad8fe476a2c0920ed6336e5f89600091467f8ddda8",
+      "sha1": "2a7e1f85e322d759d943aa21950b42181ecb1ed4",
+      "memberCount": 275,
+      "fileMemberCount": 275
     },
     {
       "path": "gtp-runtime-release-cert.pem",
@@ -36,8 +36,8 @@
   "certificateSha256": "2b18cea07413131fc074e4977fb33995182c2a9dc568a0ba4d35daf13d0c357f",
   "translationPack": {
     "id": "mushoku-chronicle.zh-cn",
-    "version": "2026.12.21.8",
-    "path": "mushoku-chronicle.zh-cn-2026.12.21.8-1.4.3.zip",
+    "version": "2026.12.19.7",
+    "path": "mushoku-chronicle.zh-cn-2026.12.19.7-1.4.3.zip",
     "target": {
       "packageName": "jp.gree_ent.mushoku",
       "versionName": "1.4.3",
