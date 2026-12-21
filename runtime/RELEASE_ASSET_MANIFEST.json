@@ -1,6 +1,6 @@
 {
   "schema": "gtp.release-asset-manifest.v2",
-  "generatedAt": "2026-12-21T03:28:32Z",
+  "generatedAt": "2026-12-21T03:30:37Z",
   "source": {
     "repository": "https://github.com/jiwangyihao/gtp-runtime",
     "tag": "v0.2.2",
@@ -19,9 +19,9 @@
     {
       "path": "mushoku-chronicle.zh-cn-2026.12.21.8-1.4.3.zip",
       "url": "https://github.com/jiwangyihao/gtp-runtime/releases/download/pack-mushoku-2026.12.21.8/mushoku-chronicle.zh-cn-2026.12.21.8-1.4.3.zip",
-      "size": 89811936,
-      "sha256": "be9de96b8d30da30c83e3685d4049b04956160da5c7ea809f959fda7e3f277de",
-      "sha1": "9a92ea0d6ef6f62024fb0a2b82e92b61f7b6801b",
+      "size": 89812224,
+      "sha256": "9daf7d4dd4a204c9adc37eb1612acbd04712503af89d108e08a5bc14986d4cbc",
+      "sha1": "89ea61674dff9a7c1e0e45f9960dfca4c77ef992",
       "memberCount": 282,
       "fileMemberCount": 282
     },

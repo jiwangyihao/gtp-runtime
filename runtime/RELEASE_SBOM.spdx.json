@@ -3,9 +3,9 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "GTP Runtime 0.2.2 and translation pack 2026.12.21.8",
-  "documentNamespace": "https://github.com/jiwangyihao/gtp-runtime/spdx/v0.2.2/f8d1c89b-8826-4a15-8741-d24578431a6a",
+  "documentNamespace": "https://github.com/jiwangyihao/gtp-runtime/spdx/v0.2.2/918aae6f-af58-490d-b300-1b9c549b098b",
   "creationInfo": {
-    "created": "2026-12-21T03:28:32Z",
+    "created": "2026-12-21T03:30:37Z",
     "creators": [
       "Tool: release_metadata.py-0.2.2"
     ]
@@ -58,15 +58,15 @@
       "checksums": [
         {
           "algorithm": "SHA1",
-          "checksumValue": "9a92ea0d6ef6f62024fb0a2b82e92b61f7b6801b"
+          "checksumValue": "89ea61674dff9a7c1e0e45f9960dfca4c77ef992"
         },
         {
           "algorithm": "SHA256",
-          "checksumValue": "be9de96b8d30da30c83e3685d4049b04956160da5c7ea809f959fda7e3f277de"
+          "checksumValue": "9daf7d4dd4a204c9adc37eb1612acbd04712503af89d108e08a5bc14986d4cbc"
         }
       ],
       "packageVerificationCode": {
-        "packageVerificationCodeValue": "a00f91f785a2f9b7c5272302d41c373a1f33b9bf"
+        "packageVerificationCodeValue": "f89204b167bdc110e435e69ddd3785fcb65c9bcf"
       },
       "licenseInfoFromFiles": [
         "NOASSERTION"
@@ -18714,11 +18714,11 @@
       "checksums": [
         {
           "algorithm": "SHA1",
-          "checksumValue": "d7fe26f69b4d6873a579d85071e633a9d2a8708b"
+          "checksumValue": "60c10e6db6b888f2093d2b87f63f47b9a96ed77c"
         },
         {
           "algorithm": "SHA256",
-          "checksumValue": "ee18fa728ff49fd2ef7da54f2388855e5ba7b2a4fd9ee743c3d834d08921569d"
+          "checksumValue": "540c90e997026ce499ac29d91b625a9a67c12a5ad0725fb9619546de618cd8a6"
         }
       ],
       "licenseConcluded": "NOASSERTION",
@@ -18733,11 +18733,11 @@
       "checksums": [
         {
           "algorithm": "SHA1",
-          "checksumValue": "49d2087c71049ec9190aa2a124a7713cfd86d2c3"
+          "checksumValue": "a7e2f8c16a58a1cf671b130c1f24ce5097367919"
         },
         {
           "algorithm": "SHA256",
-          "checksumValue": "23fefd42d54060be06a774c3c9535ef24a4ae2e73ad05ba414c9c01f56706a0b"
+          "checksumValue": "3f67e9a3c3307846c22984e0bbe6a0af64b1c23da433ca10c256143eb0d6fe47"
         }
       ],
       "licenseConcluded": "NOASSERTION",
@@ -18752,11 +18752,11 @@
       "checksums": [
         {
           "algorithm": "SHA1",
-          "checksumValue": "5a08573d88dd3ec31eb872a75cf42b32a6343121"
+          "checksumValue": "30abdd62d7a412c1b809c99a217db345f29d0cb1"
         },
         {
           "algorithm": "SHA256",
-          "checksumValue": "8b9a63391b8f10f68681600574b8c77c780f43d038b4464d6e4177ffdf179cca"
+          "checksumValue": "67aa18382a34a9526a744dc35ef8847f4010e77a9a3f57323e2318007598e633"
         }
       ],
       "licenseConcluded": "NOASSERTION",

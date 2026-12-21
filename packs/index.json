@@ -11,7 +11,7 @@
       "id": "mushoku-chronicle.zh-cn",
       "name": "无职转生 简体中文（样板）",
       "version": "2026.12.21.8",
-      "description": "《无职转生》简体中文全量包，仅适用于日服原版 1.4.3（1001483），不支持 1.4.4。补译 12 月 21 日直播预告等 7 篇公告的标题、正文和海报，新增 54 条精确匹配规则、326 条动态模板和 7 张译图，修正公告问候语。支持直连和免 Root 虚拟空间。",
+      "description": "《无职转生》简体中文全量包，仅适用于日服原版 1.4.3（1001483），不支持 1.4.4。补译 12 月 21 日直播预告等 7 篇公告的标题、正文和海报，补齐两页公告列表中的 4 条旧标题。共新增 58 条精确匹配规则、326 条动态模板和 7 张译图，修正公告问候语。支持直连和免 Root 虚拟空间。",
       "license": "CC-BY-SA-4.0",
       "authors": [
         "GTP community"
@@ -31,8 +31,8 @@
       ],
       "artifact": {
         "url": "https://github.com/jiwangyihao/gtp-runtime/releases/download/pack-mushoku-2026.12.21.8/mushoku-chronicle.zh-cn-2026.12.21.8-1.4.3.zip",
-        "sha256": "be9de96b8d30da30c83e3685d4049b04956160da5c7ea809f959fda7e3f277de",
-        "byteLength": 89811936
+        "sha256": "9daf7d4dd4a204c9adc37eb1612acbd04712503af89d108e08a5bc14986d4cbc",
+        "byteLength": 89812224
       },
       "web": {
         "origins": [
