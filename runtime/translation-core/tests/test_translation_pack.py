@@ -241,6 +241,45 @@ class TranslationPackTests(unittest.TestCase):
         self.web['images'][0]['width'] += 1
         self.rejects()
 
+    def test_web_image_count(self):
+        row = self.web['images'][0]
+        self.web['images'] = [dict(row, imgUrl=f'https://cdn.example.org/{i}.png') for i in range(128)]
+        self.valid()
+        self.web['images'].append(row)
+        with self.assertRaisesRegex(ValueError, '网页图片数量超限'):
+            self.valid()
+
+    def test_web_image_dimensions_and_pixels(self):
+        for width, height in ((8192, 1024), (8193, 1), (1, 8193), (4096, 2049)):
+            with self.subTest(width=width, height=height):
+                data = png(width, height)
+                self.data['web-images/banner.png'] = data
+                self.web['images'][0].update(width=width, height=height, byteLength=len(data),
+                                             sha256=hashlib.sha256(data).hexdigest())
+                if (width, height) == (8192, 1024):
+                    self.valid()
+                else:
+                    self.rejects()
+
+    def test_web_image_byte_limits_count_each_url(self):
+        image = png()
+        for length in (8 * 1024 * 1024, 8 * 1024 * 1024 + 1):
+            padding = b'tEXtNote\0'.ljust(length - len(image) - 8, b'x')
+            chunk = struct.pack('>I', len(padding) - 4) + padding + struct.pack('>I', zlib.crc32(padding))
+            data = image[:-12] + chunk + image[-12:]
+            self.data['web-images/banner.png'] = data
+            row = self.web['images'][0]
+            row.update(byteLength=length, sha256=hashlib.sha256(data).hexdigest())
+            self.web['images'] = [row]
+            if length > 8 * 1024 * 1024:
+                self.rejects()
+                continue
+            self.web['images'].append(dict(row, imgUrl='https://cdn.example.org/second.png'))
+            self.valid()
+            self.web['images'].append(dict(row, imgUrl='https://cdn.example.org/third.png'))
+            with self.assertRaisesRegex(ValueError, '网页图片总大小超限'):
+                self.valid()
+
     def test_manifest_applicability_and_selector_checked(self):
         self.unity['images'][0]['selector']['kind'] = 'hook'
         self.rejects()

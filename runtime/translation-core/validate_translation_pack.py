@@ -681,16 +681,26 @@ def validate_contents(members):
         applicability(manifest, required=True)
         selectors, image_ids, regions_count = set(), set(), 0
         images = array(manifest.get('images'), name + '.images')
-        require(section != 'unityImages' or len(images) <= 256, 'Unity 图片数量超限')
+        if section == 'webImages':
+            require(len(images) <= 128, '网页图片数量超限')
+            web_bytes = 0
+        else:
+            require(len(images) <= 256, 'Unity 图片数量超限')
         for image in images:
             if section == 'webImages':
                 fields(image, {'imgUrl', 'width', 'height', 'asset', 'sha256', 'byteLength', 'sourceSha256'}, 'web image')
                 https(image.get('imgUrl'), 'imgUrl')
                 key = image['imgUrl']
-                size = (integer(image.get('width'), 'width'), integer(image.get('height'), 'height'))
-                asset = image_asset(name, image, size)
+                width = integer(image.get('width'), 'width', 1, 8192)
+                height = integer(image.get('height'), 'height', 1, 8192)
+                require(width * height <= 8_388_608, '网页图片像素数超限')
+                asset = image_asset(name, image, (width, height))
                 digest(image.get('sourceSha256'), 'sourceSha256')
-                require(integer(image.get('byteLength'), 'byteLength') == len(members[asset]), '网页图片字节数不符')
+                length = integer(image.get('byteLength'), 'byteLength', 24, MAX_PNG)
+                require(length == len(members[asset]), '网页图片字节数不符')
+                # WebImageAssets.definitions 按 URL 计费，即使多个 URL 共用同一 PNG。
+                web_bytes += length
+                require(web_bytes <= 16 * 1024 * 1024, '网页图片总大小超限')
                 require(bool(origins), '网页图片必须声明 web.origins')
             else:
                 fields(image, {'id', 'selector', 'mode', 'sourceWidth', 'sourceHeight', 'regions'}, 'Unity image')
