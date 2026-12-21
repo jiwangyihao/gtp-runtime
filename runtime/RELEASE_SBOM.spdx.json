@@ -3,9 +3,9 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "GTP Runtime 0.2.2 and translation pack 2026.12.21.9",
-  "documentNamespace": "https://github.com/jiwangyihao/gtp-runtime/spdx/v0.2.2/f8c92f4d-f3cc-45b4-b87b-d66751913c4f",
+  "documentNamespace": "https://github.com/jiwangyihao/gtp-runtime/spdx/v0.2.2/3eafa5bf-a0c2-40a7-b621-e0b19f08b3e2",
   "creationInfo": {
-    "created": "2026-12-21T04:40:25Z",
+    "created": "2026-12-21T05:19:52Z",
     "creators": [
       "Tool: release_metadata.py-0.2.2"
     ]

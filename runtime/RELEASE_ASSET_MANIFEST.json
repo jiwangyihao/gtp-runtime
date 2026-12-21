@@ -1,6 +1,6 @@
 {
   "schema": "gtp.release-asset-manifest.v2",
-  "generatedAt": "2026-12-21T04:40:25Z",
+  "generatedAt": "2026-12-21T05:19:52Z",
   "source": {
     "repository": "https://github.com/jiwangyihao/gtp-runtime",
     "tag": "v0.2.2",
