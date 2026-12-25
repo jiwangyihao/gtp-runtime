@@ -10,8 +10,8 @@
       "type": "translation-pack",
       "id": "mushoku-chronicle.zh-cn",
       "name": "无职转生 简体中文（样板）",
-      "version": "2026.12.21.9",
-      "description": "《无职转生》日服原版 1.4.3（1001483）简体中文全量包。补译 12 月 21 日直播预告等公告的标题、正文和海报，新增倒计时、来信征集及日期星期等动态模板，压缩网页图片。GTP 0.2.1 直连冷启动实测：主页 13 个入口、12 月 21 日 Vol.05 公告列表稳定后及详情标题、海报主文案、正文和页尾显示中文。分类图初载可能短暂显示日文，保留原标和版权信息。未实测免 Root 模式。",
+      "version": "2026.12.25.1",
+      "description": "《无职转生》日服原版 1.4.4（1021420）简体中文全量包。仅选本版并冷启动游戏，无需叠加旧包。仍在 1.4.3 的用户请保留 2026.12.21.9。",
       "license": "CC-BY-SA-4.0",
       "authors": [
         "GTP community"
@@ -19,20 +19,20 @@
       "homepage": "https://github.com/jiwangyihao/gtp-runtime/tree/main/packs/jp.gree_ent.mushoku",
       "targets": [
         {
+          "buildId": "effcfcfac27bdae2448a21ec6e516bdd92b9cf21",
           "engine": "unity-il2cpp-tmp",
           "packageName": "jp.gree_ent.mushoku",
           "signatureSha256": [
             "1cba3db0e2ec409155182f6ad5017eca136286e34ce04b0706eb22431229713d"
           ],
-          "versionCode": 1001483,
-          "versionName": "1.4.3",
-          "buildId": "c0b69319d36ee6e76654dbe440d35f3646612fae"
+          "versionCode": 1021420,
+          "versionName": "1.4.4"
         }
       ],
       "artifact": {
-        "url": "https://github.com/jiwangyihao/gtp-runtime/releases/download/pack-mushoku-2026.12.21.9/mushoku-chronicle.zh-cn-2026.12.21.9-1.4.3.zip",
-        "sha256": "c2e729b2545e2eca9dea30406fc1b18172e804f32995d1ff11538744269fd1a9",
-        "byteLength": 85510999
+        "url": "https://github.com/jiwangyihao/gtp-runtime/releases/download/pack-mushoku-2026.12.25.1/mushoku-chronicle.zh-cn-2026.12.25.1-1.4.4.zip",
+        "sha256": "43270fb5e969426973a0cfed4b2ad9bc53da00731b3fc87c51dabcb6835f8386",
+        "byteLength": 85664540
       },
       "web": {
         "origins": [
